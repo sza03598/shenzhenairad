@@ -1,0 +1,3129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>深圳航空广告管理系统</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --primary:#1a5fa8;--primary-dark:#134a85;--primary-light:#e8f0fb;
+  --accent:#e86c1f;--success:#27ae60;--warning:#f39c12;--danger:#e74c3c;
+  --gray-50:#f8fafc;--gray-100:#f1f5f9;--gray-200:#e2e8f0;--gray-300:#cbd5e1;
+  --gray-500:#64748b;--gray-700:#334155;--gray-900:#0f172a;
+  --sidebar-w:220px;--header-h:56px;
+  --shadow:0 2px 8px rgba(0,0,0,.10);--shadow-lg:0 8px 24px rgba(0,0,0,.13);
+  --radius:8px;--radius-lg:12px;
+}
+body{font-family:'Microsoft YaHei',Arial,sans-serif;background:var(--gray-100);color:var(--gray-900);display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+/* ===顶栏=== */
+#topbar{height:var(--header-h);background:var(--primary);display:flex;align-items:center;padding:0 20px;gap:16px;flex-shrink:0;box-shadow:0 2px 6px rgba(0,0,0,.2);}
+#topbar .logo{color:#fff;font-size:18px;font-weight:700;letter-spacing:.5px;white-space:nowrap;}
+#topbar .logo span{color:#ffd166;font-size:13px;font-weight:400;margin-left:8px;}
+#topbar .spacer{flex:1;}
+#topbar .user-area{display:flex;align-items:center;gap:10px;color:#c8dcf5;font-size:13px;}
+#topbar .user-area .avatar{width:30px;height:30px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;}
+#topbar .notify{position:relative;cursor:pointer;color:#c8dcf5;}
+#topbar .notify .badge{position:absolute;top:-4px;right:-4px;background:var(--danger);color:#fff;border-radius:10px;font-size:10px;padding:0 4px;min-width:16px;text-align:center;}
+/* ===主体=== */
+#main{display:flex;flex:1;overflow:hidden;}
+/* ===侧边栏=== */
+#sidebar{width:var(--sidebar-w);background:#fff;display:flex;flex-direction:column;flex-shrink:0;border-right:1px solid var(--gray-200);overflow-y:auto;}
+#sidebar .nav-group-title{font-size:11px;color:var(--gray-500);padding:16px 16px 6px;text-transform:uppercase;letter-spacing:.8px;}
+#sidebar .nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;color:var(--gray-700);font-size:14px;border-left:3px solid transparent;transition:all .18s;}
+#sidebar .nav-item:hover{background:var(--primary-light);color:var(--primary);}
+#sidebar .nav-item.active{background:var(--primary-light);color:var(--primary);font-weight:600;border-left-color:var(--primary);}
+#sidebar .nav-item .ico{width:18px;text-align:center;flex-shrink:0;}
+#sidebar .nav-item .badge-side{margin-left:auto;background:var(--danger);color:#fff;border-radius:10px;font-size:10px;padding:1px 6px;}
+/* ===内容区=== */
+#content{flex:1;overflow:auto;padding:20px;}
+/* ===页面=== */
+.page{display:none;animation:fadeIn .2s;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+/* ===卡片=== */
+.card{background:#fff;border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:20px;margin-bottom:16px;}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.card-title{font-size:15px;font-weight:700;color:var(--gray-900);}
+.card-subtitle{font-size:12px;color:var(--gray-500);margin-top:2px;}
+/* ===统计卡=== */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:16px;}
+.stat-card{background:#fff;border-radius:var(--radius-lg);padding:16px 18px;box-shadow:var(--shadow);border-left:4px solid var(--primary);transition:transform .15s;}
+.stat-card:hover{transform:translateY(-2px);}
+.stat-card.green{border-left-color:var(--success);}
+.stat-card.orange{border-left-color:var(--accent);}
+.stat-card.red{border-left-color:var(--danger);}
+.stat-card.purple{border-left-color:#7c3aed;}
+.stat-card .label{font-size:12px;color:var(--gray-500);margin-bottom:6px;}
+.stat-card .value{font-size:22px;font-weight:700;color:var(--gray-900);}
+.stat-card .sub{font-size:11px;color:var(--gray-500);margin-top:4px;}
+.stat-card .trend{font-size:11px;margin-top:4px;}
+.stat-card .trend.up{color:var(--success);}
+.stat-card .trend.down{color:var(--danger);}
+/* ===按钮=== */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:none;border-radius:6px;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s;text-decoration:none;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-dark);}
+.btn-success{background:var(--success);color:#fff;}
+.btn-success:hover{background:#219a52;}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-danger:hover{background:#c0392b;}
+.btn-warning{background:var(--warning);color:#fff;}
+.btn-warning:hover{background:#d68910;}
+.btn-outline{background:#fff;color:var(--primary);border:1px solid var(--primary);}
+.btn-outline:hover{background:var(--primary-light);}
+.btn-ghost{background:transparent;color:var(--gray-700);border:1px solid var(--gray-300);}
+.btn-ghost:hover{background:var(--gray-100);}
+.btn-sm{padding:4px 10px;font-size:12px;}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap;}
+/* ===表格=== */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{background:var(--gray-50);padding:10px 12px;text-align:left;font-weight:600;color:var(--gray-700);border-bottom:2px solid var(--gray-200);white-space:nowrap;}
+td{padding:10px 12px;border-bottom:1px solid var(--gray-100);color:var(--gray-700);vertical-align:middle;}
+tr:hover td{background:var(--gray-50);}
+/* ===表单=== */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-group label{font-size:12px;font-weight:600;color:var(--gray-700);}
+.form-group input,.form-group select,.form-group textarea{padding:8px 10px;border:1px solid var(--gray-300);border-radius:6px;font-size:13px;font-family:inherit;background:#fff;transition:border .15s;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(26,95,168,.1);}
+/* ===标签=== */
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+.tag-blue{background:#dbeafe;color:#1d4ed8;}
+.tag-green{background:#dcfce7;color:#166534;}
+.tag-red{background:#fee2e2;color:#991b1b;}
+.tag-yellow{background:#fef9c3;color:#854d0e;}
+.tag-orange{background:#ffedd5;color:#9a3412;}
+.tag-gray{background:#f1f5f9;color:#475569;}
+.tag-purple{background:#ede9fe;color:#5b21b6;}
+/* ===进度条=== */
+.progress-bar{width:100%;height:8px;background:var(--gray-200);border-radius:4px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:4px;background:var(--primary);transition:width .5s;}
+.progress-fill.green{background:var(--success);}
+.progress-fill.orange{background:var(--accent);}
+.progress-fill.red{background:var(--danger);}
+/* ===弹窗=== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:#fff;border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);width:680px;max-width:95vw;max-height:90vh;display:flex;flex-direction:column;}
+.modal-header{padding:18px 20px;border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between;}
+.modal-title{font-size:16px;font-weight:700;}
+.modal-close{width:30px;height:30px;border:none;background:none;font-size:20px;cursor:pointer;color:var(--gray-500);border-radius:50%;display:flex;align-items:center;justify-content:center;}
+.modal-close:hover{background:var(--gray-100);}
+.modal-body{padding:20px;overflow-y:auto;flex:1;}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--gray-200);display:flex;justify-content:flex-end;gap:10px;}
+/* ===搜索栏=== */
+.search-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+.search-bar input{padding:8px 12px;border:1px solid var(--gray-300);border-radius:6px;font-size:13px;width:200px;}
+.search-bar select{padding:8px 10px;border:1px solid var(--gray-300);border-radius:6px;font-size:13px;}
+/* ===警报=== */
+.alert{padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:10px;display:flex;align-items:flex-start;gap:8px;}
+.alert-warning{background:#fef9c3;border-left:4px solid var(--warning);color:#854d0e;}
+.alert-danger{background:#fee2e2;border-left:4px solid var(--danger);color:#991b1b;}
+.alert-success{background:#dcfce7;border-left:4px solid var(--success);color:#166534;}
+.alert-info{background:#dbeafe;border-left:4px solid var(--primary);color:#1e40af;}
+/* ===图表容器=== */
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;margin-bottom:16px;}
+.chart-box{background:#fff;border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:16px;}
+.chart-box canvas{max-height:220px;}
+/* ===排名=== */
+.rank-list .rank-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--gray-100);}
+.rank-list .rank-item:last-child{border:none;}
+.rank-no{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
+.rank-no.gold{background:#fbbf24;color:#fff;}
+.rank-no.silver{background:#94a3b8;color:#fff;}
+.rank-no.bronze{background:#b45309;color:#fff;}
+.rank-no.other{background:var(--gray-200);color:var(--gray-700);}
+/* ===上传区=== */
+.upload-zone{border:2px dashed var(--gray-300);border-radius:var(--radius-lg);padding:32px 20px;text-align:center;cursor:pointer;transition:all .2s;}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--primary);background:var(--primary-light);}
+.upload-zone .upload-ico{font-size:40px;margin-bottom:10px;}
+.upload-zone .upload-text{font-size:14px;color:var(--gray-700);}
+.upload-zone .upload-sub{font-size:12px;color:var(--gray-500);margin-top:4px;}
+/* ===分页=== */
+.pagination{display:flex;align-items:center;gap:4px;margin-top:12px;justify-content:center;}
+.pagination button{width:32px;height:32px;border:1px solid var(--gray-300);border-radius:6px;background:#fff;cursor:pointer;font-size:13px;}
+.pagination button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.pagination button:hover:not(.active){background:var(--gray-100);}
+/* ===时间轴=== */
+.timeline .tl-item{display:flex;gap:12px;padding-bottom:16px;position:relative;}
+.timeline .tl-item::before{content:'';position:absolute;left:7px;top:18px;bottom:0;width:2px;background:var(--gray-200);}
+.timeline .tl-item:last-child::before{display:none;}
+.tl-dot{width:16px;height:16px;border-radius:50%;background:var(--primary);flex-shrink:0;margin-top:3px;}
+.tl-dot.gray{background:var(--gray-300);}
+.tl-dot.green{background:var(--success);}
+.tl-dot.orange{background:var(--accent);}
+.tl-content .tl-title{font-size:13px;font-weight:600;}
+.tl-content .tl-meta{font-size:11px;color:var(--gray-500);margin-top:2px;}
+.tl-content .tl-desc{font-size:12px;color:var(--gray-700);margin-top:3px;}
+/* ===tabs=== */
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--gray-200);margin-bottom:16px;}
+.tab-btn{padding:8px 18px;border:none;background:none;font-size:13px;font-weight:600;color:var(--gray-500);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;}
+.tab-btn.active{color:var(--primary);border-bottom-color:var(--primary);}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+/* ===权限标记=== */
+.role-tag{display:inline-block;padding:2px 7px;border-radius:3px;font-size:11px;background:#e0e7ff;color:#3730a3;font-weight:600;}
+/* ===响应布局=== */
+@media(max-width:900px){
+  #sidebar{display:none;}
+  .stat-grid{grid-template-columns:repeat(2,1fr);}
+  .chart-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<!-- 顶栏 -->
+<div id="topbar">
+  <div class="logo">深圳航空广告管理系统 <span>营销委 · 广告业务平台</span></div>
+  <div class="spacer"></div>
+  <div class="user-area">
+    <div class="notify" onclick="showNotify()">🔔<span class="badge" id="notifyBadge">3</span></div>
+    <div class="avatar">管</div>
+    <span id="loginUserName">管理员</span>
+    <span id="nowTime"></span>
+  </div>
+</div>
+<!-- 主体 -->
+<div id="main">
+  <!-- 侧边栏 -->
+  <div id="sidebar">
+    <div class="nav-group-title">首页</div>
+    <div class="nav-item active" onclick="switchPage('dashboard')" id="nav-dashboard">
+      <span class="ico">📊</span> 数据看板
+    </div>
+    <div class="nav-group-title">客户管理</div>
+    <div class="nav-item" onclick="switchPage('customers')" id="nav-customers">
+      <span class="ico">👥</span> 客户档案
+    </div>
+    <div class="nav-item" onclick="switchPage('followup')" id="nav-followup">
+      <span class="ico">📝</span> 跟进记录
+    </div>
+    <div class="nav-group-title">广告销售</div>
+    <div class="nav-item" onclick="switchPage('orders')" id="nav-orders">
+      <span class="ico">📋</span> 销售订单
+    </div>
+    <div class="nav-item" onclick="switchPage('resources')" id="nav-resources">
+      <span class="ico">🗂️</span> 资源价目
+    </div>
+    <div class="nav-item" onclick="switchPage('contracts')" id="nav-contracts">
+      <span class="ico">📄</span> 合同回款
+    </div>
+    <div class="nav-group-title">指标监控</div>
+    <div class="nav-item" onclick="switchPage('kpi')" id="nav-kpi">
+      <span class="ico">🎯</span> 指标看板
+    </div>
+    <div class="nav-item" onclick="switchPage('kpiconfig')" id="nav-kpiconfig">
+      <span class="ico">⚙️</span> 指标配置
+    </div>
+    <div class="nav-item" onclick="switchPage('performance')" id="nav-performance">
+      <span class="ico">🏆</span> 绩效排名
+    </div>
+    <div class="nav-group-title">上下刊管理</div>
+    <div class="nav-item" onclick="switchPage('publish')" id="nav-publish">
+      <span class="ico">📢</span> 上下刊管理
+    </div>
+    <div class="nav-item" onclick="switchPage('schedule')" id="nav-schedule">
+      <span class="ico">📅</span> 排期台账
+    </div>
+    <div class="nav-group-title">效果评估</div>
+    <div class="nav-item" onclick="switchPage('effect')" id="nav-effect">
+      <span class="ico">📈</span> 效果评估
+    </div>
+    <div class="nav-item" onclick="switchPage('reports')" id="nav-reports">
+      <span class="ico">📑</span> 效果报告
+    </div>
+    <div class="nav-group-title">数据导入</div>
+    <div class="nav-item" onclick="switchPage('upload')" id="nav-upload">
+      <span class="ico">⬆️</span> Excel上传
+    </div>
+    <div class="nav-item" onclick="switchPage('logs')" id="nav-logs">
+      <span class="ico">🗒️</span> 操作日志
+    </div>
+    <div class="nav-group-title">系统管理</div>
+    <div class="nav-item" onclick="switchPage('users')" id="nav-users">
+      <span class="ico">🔑</span> 权限管理
+    </div>
+  </div>
+  <!-- 内容区 -->
+  <div id="content">
+
+    <!-- ========== 首页数据看板 ========== -->
+    <div class="page active" id="page-dashboard">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div>
+          <h2 style="font-size:18px;font-weight:700;">数据看板</h2>
+          <p style="font-size:12px;color:var(--gray-500);margin-top:2px;">广告业务全局概览 · 实时数据</p>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-outline btn-sm" onclick="exportDashboard()">📥 导出报表</button>
+          <button class="btn btn-primary btn-sm" onclick="refreshDashboard()">🔄 刷新</button>
+        </div>
+      </div>
+      <!-- 预警横幅 -->
+      <div id="alertBanner"></div>
+      <!-- 核心指标 -->
+      <div class="stat-grid" id="dashStatGrid"></div>
+      <!-- 图表区 -->
+      <div class="chart-grid">
+        <div class="chart-box">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;">月度营收趋势（万元）</div>
+          <canvas id="chartRevenue"></canvas>
+        </div>
+        <div class="chart-box">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;">订单状态分布</div>
+          <canvas id="chartOrderStatus"></canvas>
+        </div>
+        <div class="chart-box">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;">广告资源使用率</div>
+          <canvas id="chartResource"></canvas>
+        </div>
+        <div class="chart-box">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;">客户分层分布</div>
+          <canvas id="chartCustomerTier"></canvas>
+        </div>
+      </div>
+      <!-- 下方：待办+近期订单 -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="card">
+          <div class="card-header"><span class="card-title">⚠️ 待办事项</span></div>
+          <div id="todoList"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">📋 最近订单</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>客户</th><th>金额</th><th>状态</th><th>日期</th></tr></thead>
+              <tbody id="recentOrderTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 客户档案 ========== -->
+    <div class="page" id="page-customers">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">客户档案</h2><p style="font-size:12px;color:var(--gray-500);">客户全生命周期管理</p></div>
+        <div class="btn-group">
+          <button class="btn btn-success btn-sm" onclick="openModal('customerModal')">➕ 新增客户</button>
+          <button class="btn btn-outline btn-sm" onclick="exportTable('customerTable')">📥 导出</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="searchCustomer" placeholder="搜索客户名称/行业" oninput="renderCustomers()">
+          <select id="filterCustomerTier" onchange="renderCustomers()">
+            <option value="">全部等级</option>
+            <option>战略大客户</option><option>核心合作客户</option><option>普通客户</option><option>潜在跟进客户</option>
+          </select>
+          <select id="filterCustomerStatus" onchange="renderCustomers()">
+            <option value="">全部状态</option>
+            <option>正常</option><option>归档</option><option>禁用</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table id="customerTable">
+            <thead><tr><th>客户全称</th><th>行业</th><th>合作等级</th><th>归属销售</th><th>信用评级</th><th>联系人</th><th>累计合作额</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody id="customerTbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="customerPager"></div>
+      </div>
+    </div>
+
+    <!-- ========== 跟进记录 ========== -->
+    <div class="page" id="page-followup">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">跟进记录</h2><p style="font-size:12px;color:var(--gray-500);">客户往来留痕 · 不可删除</p></div>
+        <button class="btn btn-success btn-sm" onclick="openModal('followupModal')">➕ 新增记录</button>
+      </div>
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="searchFollowup" placeholder="搜索客户/内容" oninput="renderFollowups()">
+          <select id="filterFollowupType" onchange="renderFollowups()">
+            <option value="">全部类型</option>
+            <option>电话沟通</option><option>上门拜访</option><option>报价调整</option><option>合同变更</option><option>投诉建议</option>
+          </select>
+        </div>
+        <div class="timeline" id="followupTimeline"></div>
+      </div>
+    </div>
+
+    <!-- ========== 销售订单 ========== -->
+    <div class="page" id="page-orders">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">销售订单</h2><p style="font-size:12px;color:var(--gray-500);">订单全流程管控</p></div>
+        <div class="btn-group">
+          <button class="btn btn-success btn-sm" onclick="openModal('orderModal')">➕ 新建订单</button>
+          <button class="btn btn-outline btn-sm" onclick="exportTable('orderTable')">📥 导出</button>
+        </div>
+      </div>
+      <div class="stat-grid" style="grid-template-columns:repeat(5,1fr);">
+        <div class="stat-card" id="orderStat0"></div>
+        <div class="stat-card green" id="orderStat1"></div>
+        <div class="stat-card orange" id="orderStat2"></div>
+        <div class="stat-card red" id="orderStat3"></div>
+        <div class="stat-card purple" id="orderStat4"></div>
+      </div>
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="searchOrder" placeholder="搜索订单/客户" oninput="renderOrders()">
+          <select id="filterOrderStatus" onchange="renderOrders()">
+            <option value="">全部状态</option>
+            <option>商机录入</option><option>方案报价</option><option>合同签约</option><option>投放排期</option><option>执行中</option><option>回款中</option><option>已完结</option><option>已终止</option>
+          </select>
+          <select id="filterOrderSales" onchange="renderOrders()">
+            <option value="">全部销售</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table id="orderTable">
+            <thead><tr><th>订单编号</th><th>客户名称</th><th>广告类型</th><th>金额(万元)</th><th>销售</th><th>签约日期</th><th>投放期</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody id="orderTbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="orderPager"></div>
+      </div>
+    </div>
+
+    <!-- ========== 资源价目 ========== -->
+    <div class="page" id="page-resources">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">广告资源与价目管理</h2><p style="font-size:12px;color:var(--gray-500);">全机队广告点位及定价管理</p></div>
+        <div class="btn-group">
+          <button class="btn btn-success btn-sm" onclick="openModal('resourceModal')">➕ 新增资源</button>
+          <button class="btn btn-outline btn-sm" onclick="exportTable('resourceTable')">📥 导出</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="searchResource" placeholder="搜索资源名称/类型" oninput="renderResources()">
+          <select id="filterResourceType" onchange="renderResources()">
+            <option value="">全部类型</option>
+            <option>机载媒体</option><option>客舱媒体</option><option>机身广告</option><option>贵宾室广告</option><option>廊桥广告</option>
+          </select>
+          <select id="filterResourceStatus" onchange="renderResources()">
+            <option value="">全部状态</option>
+            <option>可用</option><option>已售</option><option>维护中</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table id="resourceTable">
+            <thead><tr>
+      <th>资源名称</th><th>类型</th><th>描述/备注</th>
+      <th style="text-align:center;">已用窄体机</th>
+      <th style="text-align:center;">已用宽体机</th>
+      <th style="text-align:center;">可用窄体机</th>
+      <th style="text-align:center;">可用宽体机</th>
+      <th>状态</th><th>操作</th>
+    </tr></thead>
+            <tbody id="resourceTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 合同回款 ========== -->
+    <div class="page" id="page-contracts">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">合同与回款管理</h2><p style="font-size:12px;color:var(--gray-500);">合同有效期管控 · 分期回款 · 应收预警</p></div>
+        <div class="btn-group">
+          <button class="btn btn-success btn-sm" onclick="openModal('paymentModal')">➕ 登记回款</button>
+          <button class="btn btn-outline btn-sm" onclick="exportTable('contractTable')">📥 导出</button>
+        </div>
+      </div>
+      <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
+        <div class="stat-card" id="contractStat0"></div>
+        <div class="stat-card green" id="contractStat1"></div>
+        <div class="stat-card red" id="contractStat2"></div>
+        <div class="stat-card orange" id="contractStat3"></div>
+      </div>
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('contractTab','ct-all')">全部合同</button>
+          <button class="tab-btn" onclick="switchTab('contractTab','ct-overdue')">逾期预警</button>
+          <button class="tab-btn" onclick="switchTab('contractTab','ct-bad')">坏账标记</button>
+        </div>
+        <div class="tab-content active" id="ct-all">
+          <div class="table-wrap">
+            <table id="contractTable">
+              <thead><tr><th>合同编号</th><th>客户</th><th>合同金额(万元)</th><th>已回款(万元)</th><th>未回款(万元)</th><th>回款率</th><th>到期日</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody id="contractTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="tab-content" id="ct-overdue">
+          <div id="overdueList"></div>
+        </div>
+        <div class="tab-content" id="ct-bad">
+          <div id="badDebtList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 销售指标看板 ========== -->
+    <div class="page" id="page-kpi">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">销售指标监控看板</h2><p style="font-size:12px;color:var(--gray-500);">实时自动联动 · 秒级更新</p></div>
+        <div class="btn-group">
+          <select id="kpiPeriodFilter" onchange="renderKPIBoard()" style="padding:6px 10px;border:1px solid var(--gray-300);border-radius:6px;font-size:13px;">
+            <option value="year">年度</option><option value="quarter">季度</option><option value="month" selected>月度</option>
+          </select>
+          <button class="btn btn-outline btn-sm" onclick="exportKPIReport()">📥 导出报表</button>
+        </div>
+      </div>
+      <!-- 整体目标完成进度 -->
+      <div class="card" id="kpiOverallCard">
+        <div class="card-header"><span class="card-title">🎯 整体目标完成进度</span><span id="kpiPeriodLabel" style="font-size:12px;color:var(--gray-500);"></span></div>
+        <div id="kpiOverallContent"></div>
+      </div>
+      <!-- 分维度看板 -->
+      <div class="chart-grid">
+        <div class="chart-box">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;">个人营收完成率</div>
+          <canvas id="chartKPIPersonal"></canvas>
+        </div>
+        <div class="chart-box">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;">指标达成雷达图</div>
+          <canvas id="chartKPIRadar"></canvas>
+        </div>
+      </div>
+      <!-- 预警区 -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">🚨 预警提醒</span></div>
+        <div id="kpiAlerts"></div>
+      </div>
+      <!-- 分人员明细 -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">👤 个人指标明细</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>销售人员</th><th>营收目标(万)</th><th>完成(万)</th><th>完成率</th><th>签约目标</th><th>签约完成</th><th>回款率</th><th>新增客户</th><th>综合得分</th><th>状态</th></tr></thead>
+            <tbody id="kpiPersonalTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 指标配置 ========== -->
+    <div class="page" id="page-kpiconfig">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">销售指标配置</h2><p style="font-size:12px;color:var(--gray-500);">支持公司级/部门级/个人级指标自定义</p></div>
+        <div class="btn-group">
+          <button class="btn btn-success btn-sm" onclick="openModal('kpiConfigModal')">➕ 新增指标</button>
+          <button class="btn btn-primary btn-sm" onclick="saveKPIConfig()">💾 保存配置</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">考核周期设置</span></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>考核年度</label>
+            <select id="kpiYear">
+              <option>2026</option><option>2027</option><option>2025</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>考核级别</label>
+            <select id="kpiLevel">
+              <option>公司级</option><option>部门级</option><option>个人级</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>预警阈值（黄色）</label>
+            <input type="number" id="kpiWarnYellow" value="70" placeholder="完成率%">
+          </div>
+          <div class="form-group">
+            <label>预警阈值（红色）</label>
+            <input type="number" id="kpiWarnRed" value="50" placeholder="完成率%">
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">指标项目设置</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>指标名称</th><th>考核类型</th><th>权重(%)</th><th>年度目标</th><th>季度目标</th><th>月度目标</th><th>单位</th><th>操作</th></tr></thead>
+            <tbody id="kpiConfigTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 绩效排名 ========== -->
+    <div class="page" id="page-performance">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">销售绩效排名</h2><p style="font-size:12px;color:var(--gray-500);">自动核算 · 综合评价 · 榜单公示</p></div>
+        <div class="btn-group">
+          <select id="perfPeriod" onchange="renderPerformance()" style="padding:6px 10px;border:1px solid var(--gray-300);border-radius:6px;font-size:13px;">
+            <option value="month">本月</option><option value="quarter">本季度</option><option value="year">本年度</option>
+          </select>
+          <button class="btn btn-outline btn-sm" onclick="exportPerfReport()">📥 导出榜单</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+        <div class="card">
+          <div class="card-header"><span class="card-title">🏆 营收完成率排名</span></div>
+          <div class="rank-list" id="rankRevenue"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">💰 回款率排名</span></div>
+          <div class="rank-list" id="rankPayment"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">👥 新增客户排名</span></div>
+          <div class="rank-list" id="rankNewCustomer"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">📊 资源利用率排名</span></div>
+          <div class="rank-list" id="rankUtilization"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">综合绩效评定</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>排名</th><th>销售人员</th><th>综合得分</th><th>营收完成率</th><th>回款率</th><th>新增客户</th><th>评级</th><th>备注</th><th>操作</th></tr></thead>
+            <tbody id="perfTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 上下刊管理 ========== -->
+    <div class="page" id="page-publish">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">广告上下刊管理</h2><p style="font-size:12px;color:var(--gray-500);">全流程线上化 · 每步留痕</p></div>
+        <div class="btn-group">
+          <button class="btn btn-success btn-sm" onclick="openModal('publishModal')">➕ 新增上刊申请</button>
+          <button class="btn btn-outline btn-sm" onclick="exportTable('publishTable')">📥 导出</button>
+        </div>
+      </div>
+      <div class="stat-grid" style="grid-template-columns:repeat(5,1fr);">
+        <div class="stat-card" id="pubStat0"></div>
+        <div class="stat-card green" id="pubStat1"></div>
+        <div class="stat-card orange" id="pubStat2"></div>
+        <div class="stat-card red" id="pubStat3"></div>
+        <div class="stat-card purple" id="pubStat4"></div>
+      </div>
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('publishTab','pub-all')">全部</button>
+          <button class="tab-btn" onclick="switchTab('publishTab','pub-pending')">待审核</button>
+          <button class="tab-btn" onclick="switchTab('publishTab','pub-active')">投放中</button>
+          <button class="tab-btn" onclick="switchTab('publishTab','pub-expire')">即将到期</button>
+        </div>
+        <div class="tab-content active" id="pub-all">
+          <div class="search-bar">
+            <input type="text" id="searchPublish" placeholder="搜索机号/客户/点位" oninput="renderPublish()">
+            <select id="filterPublishStatus" onchange="renderPublish()">
+              <option value="">全部状态</option>
+              <option>待审核</option><option>排期校验</option><option>正式发布</option><option>投放中</option><option>已下刊</option><option>变更中</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table id="publishTable">
+              <thead><tr><th>编号</th><th>客户</th><th>品牌/内容</th><th>机号</th><th>上刊日期</th><th>下刊日期</th><th>投放周期</th><th>状态</th><th>素材状态</th><th>操作</th><th>操作</th></tr></thead>
+              <tbody id="publishTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="tab-content" id="pub-pending"><div id="pendingPublishList"></div></div>
+        <div class="tab-content" id="pub-active"><div id="activePublishList"></div></div>
+        <div class="tab-content" id="pub-expire"><div id="expirePublishList"></div></div>
+      </div>
+    </div>
+
+    <!-- ========== 排期台账 ========== -->
+    <div class="page" id="page-schedule">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">广告排期台账</h2><p style="font-size:12px;color:var(--gray-500);">机号明细 · 排期冲突自动校验</p></div>
+        <button class="btn btn-outline btn-sm" onclick="exportTable('scheduleTable')">📥 导出排期表</button>
+      </div>
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="searchSchedule" placeholder="搜索机号/点位/客户" oninput="renderSchedule()">
+          <select id="filterScheduleMonth" onchange="renderSchedule()">
+            <option value="">全部月份</option>
+            <option>2026-01</option><option>2026-02</option><option>2026-03</option><option>2026-04</option>
+            <option>2026-05</option><option>2026-06</option>
+          </select>
+          <select id="filterScheduleType" onchange="renderSchedule()">
+            <option value="">全部类型</option>
+            <option>机载媒体</option><option>客舱媒体</option><option>机身广告</option><option>贵宾室广告</option><option>廊桥广告</option>
+          </select>
+        </div>
+        <!-- 资源利用率摘要 -->
+        <div style="display:flex;gap:20px;margin-bottom:12px;flex-wrap:wrap;" id="resourceSummaryBar"></div>
+        <div class="table-wrap">
+          <table id="scheduleTable">
+            <thead><tr><th>机号</th><th>广告点位</th><th>媒体类型</th><th>上刊日期</th><th>下刊日期</th><th>客户</th><th>订单号</th><th>状态</th></tr></thead>
+            <tbody id="scheduleTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 效果评估 ========== -->
+    <div class="page" id="page-effect">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">广告投放效果评估</h2><p style="font-size:12px;color:var(--gray-500);">多维度效果核算 · 自动汇总</p></div>
+        <div class="btn-group">
+          <button class="btn btn-success btn-sm" onclick="openModal('effectModal')">➕ 录入效果数据</button>
+          <button class="btn btn-primary btn-sm" onclick="genEffectReport()">📑 生成报告</button>
+        </div>
+      </div>
+      <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
+        <div class="stat-card" id="effectStat0"></div>
+        <div class="stat-card green" id="effectStat1"></div>
+        <div class="stat-card orange" id="effectStat2"></div>
+        <div class="stat-card purple" id="effectStat3"></div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-box">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;">触达人次趋势</div>
+          <canvas id="chartEffectReach"></canvas>
+        </div>
+        <div class="chart-box">
+          <div style="font-size:14px;font-weight:700;margin-bottom:10px;">ROI分析</div>
+          <canvas id="chartEffectROI"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="searchEffect" placeholder="搜索客户/订单" oninput="renderEffect()">
+          <select id="filterEffectPeriod" onchange="renderEffect()">
+            <option value="">全部周期</option>
+            <option>2026-Q1</option><option>2026-Q2</option><option>2025-Q4</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>客户</th><th>广告类型</th><th>投放周期</th><th>触达人次</th><th>曝光量</th><th>完成率</th><th>ROI</th><th>复投意向</th><th>操作</th></tr></thead>
+            <tbody id="effectTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 效果报告 ========== -->
+    <div class="page" id="page-reports">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">效果评估报告</h2><p style="font-size:12px;color:var(--gray-500);">一键生成 · PDF/Excel导出 · 在线存档</p></div>
+        <button class="btn btn-success btn-sm" onclick="openModal('reportGenModal')">📑 生成新报告</button>
+      </div>
+      <div class="card" id="reportListCard">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>报告名称</th><th>类型</th><th>生成时间</th><th>生成人</th><th>数据范围</th><th>操作</th></tr></thead>
+            <tbody id="reportTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== Excel上传 ========== -->
+    <div class="page" id="page-upload">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">Excel批量数据上传</h2><p style="font-size:12px;color:var(--gray-500);">支持3类固定格式台账 · 自动解析联动</p></div>
+      </div>
+      <div class="alert alert-info">📌 支持格式：广告收入大表 / 广告上刊机号明细 / 广告资源使用情况，仅支持 .xlsx/.xls 格式</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;">
+        <div class="card" style="border-top:3px solid var(--primary);">
+          <div style="font-size:15px;font-weight:700;color:var(--primary);margin-bottom:8px;">💰 广告收入大表</div>
+          <p style="font-size:12px;color:var(--gray-500);margin-bottom:12px;">上传后自动同步：营收、订单金额、回款、应收数据，联动指标监控与效果报告</p>
+          <div class="upload-zone" id="uploadZone1" onclick="triggerUpload(1)" ondragover="dragOver(event,1)" ondragleave="dragLeave(event,1)" ondrop="dropFile(event,1)">
+            <div class="upload-ico">📊</div>
+            <div class="upload-text">点击或拖拽文件到此处</div>
+            <div class="upload-sub">支持 .xlsx/.xls 格式</div>
+          </div>
+          <input type="file" id="fileInput1" accept=".xlsx,.xls" style="display:none" onchange="handleFileUpload(this,1)">
+          <div id="uploadResult1" style="margin-top:10px;font-size:12px;"></div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--success);">
+          <div style="font-size:15px;font-weight:700;color:var(--success);margin-bottom:8px;">✈️ 广告上刊机号明细</div>
+          <p style="font-size:12px;color:var(--gray-500);margin-bottom:12px;">批量同步：广告机号、点位、上下刊时间、执行状态、航班信息，自动更新资源台账</p>
+          <div class="upload-zone" id="uploadZone2" onclick="triggerUpload(2)" ondragover="dragOver(event,2)" ondragleave="dragLeave(event,2)" ondrop="dropFile(event,2)">
+            <div class="upload-ico">🛫</div>
+            <div class="upload-text">点击或拖拽文件到此处</div>
+            <div class="upload-sub">支持 .xlsx/.xls 格式</div>
+          </div>
+          <input type="file" id="fileInput2" accept=".xlsx,.xls" style="display:none" onchange="handleFileUpload(this,2)">
+          <div id="uploadResult2" style="margin-top:10px;font-size:12px;"></div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--accent);">
+          <div style="font-size:15px;font-weight:700;color:var(--accent);margin-bottom:8px;">📋 广告资源使用情况</div>
+          <p style="font-size:12px;color:var(--gray-500);margin-bottom:12px;">批量同步：全量资源状态、使用率、空置情况、排期信息，自动校验冲突数据</p>
+          <div class="upload-zone" id="uploadZone3" onclick="triggerUpload(3)" ondragover="dragOver(event,3)" ondragleave="dragLeave(event,3)" ondrop="dropFile(event,3)">
+            <div class="upload-ico">📦</div>
+            <div class="upload-text">点击或拖拽文件到此处</div>
+            <div class="upload-sub">支持 .xlsx/.xls 格式</div>
+          </div>
+          <input type="file" id="fileInput3" accept=".xlsx,.xls" style="display:none" onchange="handleFileUpload(this,3)">
+          <div id="uploadResult3" style="margin-top:10px;font-size:12px;"></div>
+        </div>
+      </div>
+      <!-- 上传日志 -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">上传记录日志</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>上传时间</th><th>文件名</th><th>类型</th><th>上传人</th><th>更新条数</th><th>异常数</th><th>状态</th><th>详情</th></tr></thead>
+            <tbody id="uploadLogTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 操作日志 ========== -->
+    <div class="page" id="page-logs">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">操作日志</h2><p style="font-size:12px;color:var(--gray-500);">全程留痕 · 不可篡改 · 支持审计</p></div>
+        <button class="btn btn-outline btn-sm" onclick="exportTable('logTable')">📥 导出日志</button>
+      </div>
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="searchLog" placeholder="搜索操作内容/用户" oninput="renderLogs()">
+          <select id="filterLogModule" onchange="renderLogs()">
+            <option value="">全部模块</option>
+            <option>客户管理</option><option>销售订单</option><option>指标监控</option><option>上下刊</option><option>效果评估</option><option>Excel上传</option><option>权限管理</option>
+          </select>
+          <select id="filterLogAction" onchange="renderLogs()">
+            <option value="">全部操作</option>
+            <option>新增</option><option>修改</option><option>删除</option><option>上传</option><option>审核</option><option>导出</option>
+          </select>
+          <input type="date" id="filterLogDate" onchange="renderLogs()" style="padding:8px 10px;border:1px solid var(--gray-300);border-radius:6px;font-size:13px;">
+        </div>
+        <div class="table-wrap">
+          <table id="logTable">
+            <thead><tr><th>时间</th><th>操作人</th><th>角色</th><th>模块</th><th>操作类型</th><th>操作内容</th><th>IP地址</th></tr></thead>
+            <tbody id="logTbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="logPager"></div>
+      </div>
+    </div>
+
+    <!-- ========== 权限管理 ========== -->
+    <div class="page" id="page-users">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div><h2 style="font-size:18px;font-weight:700;">权限管理</h2><p style="font-size:12px;color:var(--gray-500);">分级权限 · 数据隔离</p></div>
+        <button class="btn btn-success btn-sm" onclick="openModal('userModal')">➕ 新增用户</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>用户名</th><th>姓名</th><th>角色</th><th>部门</th><th>权限范围</th><th>状态</th><th>最后登录</th><th>操作</th></tr></thead>
+            <tbody id="userTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+</div><!-- end main -->
+
+<!-- ===================================== 弹窗区 ===================================== -->
+
+<!-- 客户弹窗 -->
+<div class="modal-overlay" id="customerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="customerModalTitle">新增客户</span>
+      <button class="modal-close" onclick="closeModal('customerModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1">
+          <label>客户全称 *</label>
+          <input type="text" id="cf_name" placeholder="请输入客户全称">
+        </div>
+        <div class="form-group">
+          <label>所属行业 *</label>
+          <select id="cf_industry">
+            <option>金融保险</option><option>航空旅游</option><option>快消品</option><option>电子数码</option>
+            <option>汽车</option><option>地产</option><option>互联网</option><option>零售商超</option><option>其他</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>合作等级</label>
+          <select id="cf_tier">
+            <option>战略大客户</option><option>核心合作客户</option><option>普通客户</option><option>潜在跟进客户</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>信用评级</label>
+          <select id="cf_credit">
+            <option>AAA</option><option>AA</option><option>A</option><option>B</option><option>C</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>归属销售</label>
+          <select id="cf_salesperson"></select>
+        </div>
+        <div class="form-group">
+          <label>核心联系人</label>
+          <input type="text" id="cf_contact" placeholder="姓名">
+        </div>
+        <div class="form-group">
+          <label>联系方式</label>
+          <input type="text" id="cf_phone" placeholder="手机号码">
+        </div>
+        <div class="form-group">
+          <label>企业资质</label>
+          <input type="text" id="cf_qualification" placeholder="统一社会信用代码等">
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>合作禁忌</label>
+          <input type="text" id="cf_restriction" placeholder="如：竞品限制等">
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>备注</label>
+          <textarea id="cf_note" rows="2" placeholder="备注信息"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('customerModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveCustomer()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 跟进记录弹窗 -->
+<div class="modal-overlay" id="followupModal">
+  <div class="modal" style="width:520px;">
+    <div class="modal-header">
+      <span class="modal-title">新增跟进记录</span>
+      <button class="modal-close" onclick="closeModal('followupModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>关联客户 *</label>
+          <select id="fu_customer"></select>
+        </div>
+        <div class="form-group">
+          <label>跟进类型 *</label>
+          <select id="fu_type">
+            <option>电话沟通</option><option>上门拜访</option><option>报价调整</option><option>合同变更</option><option>投诉建议</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>跟进时间</label>
+          <input type="datetime-local" id="fu_time">
+        </div>
+        <div class="form-group">
+          <label>跟进人</label>
+          <select id="fu_person"></select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>跟进内容 *</label>
+          <textarea id="fu_content" rows="3" placeholder="详细记录本次跟进内容..."></textarea>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>下次跟进计划</label>
+          <textarea id="fu_next" rows="2" placeholder="下一步计划..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('followupModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveFollowup()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 订单弹窗 -->
+<div class="modal-overlay" id="orderModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="orderModalTitle">新建销售订单</span>
+      <button class="modal-close" onclick="closeModal('orderModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>关联客户 *</label>
+          <select id="od_customer"></select>
+        </div>
+        <div class="form-group">
+          <label>广告类型 *</label>
+          <select id="od_adtype">
+            <option>机载媒体</option><option>客舱媒体</option><option>机身广告</option><option>贵宾室广告</option><option>廊桥广告</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>广告资源</label>
+          <select id="od_resource"></select>
+        </div>
+        <div class="form-group">
+          <label>合同金额(万元) *</label>
+          <input type="number" id="od_amount" placeholder="0.00" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>签约日期</label>
+          <input type="date" id="od_signdate">
+        </div>
+        <div class="form-group">
+          <label>投放开始日期</label>
+          <input type="date" id="od_startdate">
+        </div>
+        <div class="form-group">
+          <label>投放结束日期</label>
+          <input type="date" id="od_enddate">
+        </div>
+        <div class="form-group">
+          <label>负责销售</label>
+          <select id="od_sales"></select>
+        </div>
+        <div class="form-group">
+          <label>订单状态</label>
+          <select id="od_status">
+            <option>商机录入</option><option>方案报价</option><option>合同签约</option><option>投放排期</option><option>执行中</option><option>回款中</option><option>已完结</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>备注</label>
+          <textarea id="od_note" rows="2"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('orderModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveOrder()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 资源弹窗 -->
+<div class="modal-overlay" id="resourceModal">
+  <div class="modal" style="width:540px;">
+    <div class="modal-header">
+      <span class="modal-title">新增广告资源</span>
+      <button class="modal-close" onclick="closeModal('resourceModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1">
+          <label>资源名称 *</label>
+          <input type="text" id="res_name" placeholder="如：B737-800头顶行李架">
+        </div>
+        <div class="form-group">
+          <label>资源类型 *</label>
+          <select id="res_type">
+            <option>机载媒体</option><option>客舱媒体</option><option>机身广告</option><option>贵宾室广告</option><option>廊桥广告</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>刊例价(万/期)</label>
+          <input type="number" id="res_listprice" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>协议价(万/期)</label>
+          <input type="number" id="res_agreeprice" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>套餐价(万/期)</label>
+          <input type="number" id="res_pkgprice" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>状态</label>
+          <select id="res_status">
+            <option>可用</option><option>已售</option><option>维护中</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>点位描述</label>
+          <textarea id="res_desc" rows="2" placeholder="如：全机队A320系列靠窗扶手广告位，共120个点位"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('resourceModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveResource()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 回款弹窗 -->
+<div class="modal-overlay" id="paymentModal">
+  <div class="modal" style="width:480px;">
+    <div class="modal-header">
+      <span class="modal-title">登记回款</span>
+      <button class="modal-close" onclick="closeModal('paymentModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1">
+          <label>关联合同/订单 *</label>
+          <select id="pay_contract"></select>
+        </div>
+        <div class="form-group">
+          <label>回款金额(万元) *</label>
+          <input type="number" id="pay_amount" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>回款日期 *</label>
+          <input type="date" id="pay_date">
+        </div>
+        <div class="form-group">
+          <label>回款方式</label>
+          <select id="pay_method">
+            <option>银行转账</option><option>票据</option><option>现金</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>备注</label>
+          <textarea id="pay_note" rows="2"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('paymentModal')">取消</button>
+      <button class="btn btn-primary" onclick="savePayment()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 上刊弹窗 -->
+<div class="modal-overlay" id="publishModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">新增上刊申请</span>
+      <button class="modal-close" onclick="closeModal('publishModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>关联客户 *</label>
+          <select id="pub_customer"></select>
+        </div>
+        <div class="form-group">
+          <label>关联订单</label>
+          <select id="pub_order"></select>
+        </div>
+        <div class="form-group">
+          <label>广告资源 *</label>
+          <select id="pub_resource"></select>
+        </div>
+        <div class="form-group">
+          <label>飞机机号 *</label>
+          <input type="text" id="pub_aircraft" placeholder="如：B-5678">
+        </div>
+        <div class="form-group">
+          <label>上刊日期 *</label>
+          <input type="date" id="pub_startdate">
+        </div>
+        <div class="form-group">
+          <label>下刊日期 *</label>
+          <input type="date" id="pub_enddate">
+        </div>
+        <div class="form-group">
+          <label>投放航班</label>
+          <input type="text" id="pub_flight" placeholder="如：ZH1234">
+        </div>
+        <div class="form-group">
+          <label>素材状态</label>
+          <select id="pub_material">
+            <option>待提交</option><option>已提交</option><option>审核中</option><option>已通过</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>备注</label>
+          <textarea id="pub_note" rows="2"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('publishModal')">取消</button>
+      <button class="btn btn-primary" onclick="savePublish()">提交申请</button>
+    </div>
+  </div>
+</div>
+
+<!-- 效果数据弹窗 -->
+<div class="modal-overlay" id="effectModal">
+  <div class="modal" style="width:560px;">
+    <div class="modal-header">
+      <span class="modal-title">录入效果数据</span>
+      <button class="modal-close" onclick="closeModal('effectModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>关联客户 *</label>
+          <select id="eff_customer"></select>
+        </div>
+        <div class="form-group">
+          <label>广告类型</label>
+          <select id="eff_adtype">
+            <option>机载媒体</option><option>客舱媒体</option><option>机身广告</option><option>贵宾室广告</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>投放周期</label>
+          <input type="text" id="eff_period" placeholder="如：2026-Q1">
+        </div>
+        <div class="form-group">
+          <label>触达总人次</label>
+          <input type="number" id="eff_reach" placeholder="万人次">
+        </div>
+        <div class="form-group">
+          <label>曝光量(万次)</label>
+          <input type="number" id="eff_exposure">
+        </div>
+        <div class="form-group">
+          <label>投放周期完成率(%)</label>
+          <input type="number" id="eff_completion" max="100">
+        </div>
+        <div class="form-group">
+          <label>ROI</label>
+          <input type="number" id="eff_roi" step="0.01" placeholder="投入产出比">
+        </div>
+        <div class="form-group">
+          <label>复投意向</label>
+          <select id="eff_reinvest">
+            <option>强烈意向</option><option>有意向</option><option>观望</option><option>无意向</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('effectModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveEffect()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 报告生成弹窗 -->
+<div class="modal-overlay" id="reportGenModal">
+  <div class="modal" style="width:480px;">
+    <div class="modal-header">
+      <span class="modal-title">生成效果评估报告</span>
+      <button class="modal-close" onclick="closeModal('reportGenModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>报告类型</label>
+          <select id="rpt_type">
+            <option>单客户报告</option><option>单订单报告</option><option>月度报告</option><option>季度报告</option><option>年度报告</option><option>全量业务报告</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>报告名称</label>
+          <input type="text" id="rpt_name" placeholder="自动填充或自定义">
+        </div>
+        <div class="form-group">
+          <label>数据范围开始</label>
+          <input type="date" id="rpt_start">
+        </div>
+        <div class="form-group">
+          <label>数据范围结束</label>
+          <input type="date" id="rpt_end">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('reportGenModal')">取消</button>
+      <button class="btn btn-primary" onclick="generateReport()">一键生成</button>
+    </div>
+  </div>
+</div>
+
+<!-- KPI配置弹窗 -->
+<div class="modal-overlay" id="kpiConfigModal">
+  <div class="modal" style="width:520px;">
+    <div class="modal-header">
+      <span class="modal-title">新增指标项</span>
+      <button class="modal-close" onclick="closeModal('kpiConfigModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1">
+          <label>指标名称 *</label>
+          <input type="text" id="kc_name" placeholder="如：年度广告营收总目标">
+        </div>
+        <div class="form-group">
+          <label>考核类型</label>
+          <select id="kc_type">
+            <option>营收类</option><option>签约类</option><option>回款类</option><option>客户类</option><option>资源类</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>权重(%)</label>
+          <input type="number" id="kc_weight" max="100" placeholder="0-100">
+        </div>
+        <div class="form-group">
+          <label>年度目标</label>
+          <input type="number" id="kc_year_target">
+        </div>
+        <div class="form-group">
+          <label>季度目标</label>
+          <input type="number" id="kc_quarter_target">
+        </div>
+        <div class="form-group">
+          <label>月度目标</label>
+          <input type="number" id="kc_month_target">
+        </div>
+        <div class="form-group">
+          <label>单位</label>
+          <input type="text" id="kc_unit" placeholder="万元/个/%" value="万元">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('kpiConfigModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveKPIItem()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 用户弹窗 -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal" style="width:480px;">
+    <div class="modal-header">
+      <span class="modal-title">新增用户</span>
+      <button class="modal-close" onclick="closeModal('userModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>用户名 *</label>
+          <input type="text" id="usr_username">
+        </div>
+        <div class="form-group">
+          <label>姓名 *</label>
+          <input type="text" id="usr_name">
+        </div>
+        <div class="form-group">
+          <label>角色 *</label>
+          <select id="usr_role">
+            <option>管理员</option><option>销售管理人员</option><option>销售专员</option><option>运营执行人员</option><option>只读查看</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>部门</label>
+          <input type="text" id="usr_dept" placeholder="如：广告销售部">
+        </div>
+        <div class="form-group">
+          <label>密码</label>
+          <input type="password" id="usr_pwd">
+        </div>
+        <div class="form-group">
+          <label>状态</label>
+          <select id="usr_status">
+            <option>启用</option><option>禁用</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('userModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveUser()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 通知弹窗 -->
+<div class="modal-overlay" id="notifyModal">
+  <div class="modal" style="width:420px;">
+    <div class="modal-header">
+      <span class="modal-title">系统通知</span>
+      <button class="modal-close" onclick="closeModal('notifyModal')">×</button>
+    </div>
+    <div class="modal-body" id="notifyContent"></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeModal('notifyModal')">已阅</button>
+    </div>
+  </div>
+</div>
+
+<!-- 效果报告预览弹窗 -->
+<div class="modal-overlay" id="reportPreviewModal">
+  <div class="modal" style="width:760px;max-height:90vh;">
+    <div class="modal-header">
+      <span class="modal-title" id="reportPreviewTitle">效果评估报告</span>
+      <button class="modal-close" onclick="closeModal('reportPreviewModal')">×</button>
+    </div>
+    <div class="modal-body" id="reportPreviewBody" style="font-size:14px;line-height:1.8;"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('reportPreviewModal')">关闭</button>
+      <button class="btn btn-outline" onclick="exportReportExcel()">📥 导出Excel</button>
+      <button class="btn btn-primary" onclick="exportReportPDF()">📄 导出PDF</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== 全局数据存储 ==========
+const DB = {
+  customers: [],
+  followups: [],
+  orders: [],
+  resources: [],
+  contracts: [],
+  payments: [],
+  publishes: [],
+  effects: [],
+  reports: [],
+  kpiConfig: [],
+  kpiTargets: {},
+  users: [],
+  logs: [],
+  uploadLogs: []
+};
+
+// 销售人员列表
+const SALESPERSONS = ['张志远','李晓敏','王鹏飞','陈思宇','刘嘉慧','赵凯旋'];
+
+// ========== 工具函数 ==========
+let editingId = null;
+let currentPage = {};
+
+function genId(prefix){
+  return prefix + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substr(2,4).toUpperCase();
+}
+function now(){ return new Date().toLocaleString('zh-CN'); }
+function today(){ return new Date().toISOString().split('T')[0]; }
+function fmt(n,dec=2){ return Number(n||0).toFixed(dec); }
+function fmtW(n){ return (Number(n||0)/10000).toFixed(2)+'万'; }
+
+function switchPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const p = document.getElementById('page-'+name);
+  if(p) p.classList.add('active');
+  const n = document.getElementById('nav-'+name);
+  if(n) n.classList.add('active');
+  // 渲染各页
+  const renders={
+    dashboard:renderDashboard, customers:renderCustomers, followup:renderFollowups,
+    orders:renderOrders, resources:renderResources, contracts:renderContracts,
+    kpi:renderKPIBoard, kpiconfig:renderKPIConfig, performance:renderPerformance,
+    publish:renderPublish, schedule:renderSchedule, effect:renderEffect,
+    reports:renderReports, upload:()=>renderUploadLogs(), logs:renderLogs, users:renderUsers
+  };
+  if(renders[name]) renders[name]();
+}
+
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  // 预填选项
+  if(id==='customerModal'){
+    editingId=null;
+    document.getElementById('customerModalTitle').textContent='新增客户';
+    ['cf_name','cf_contact','cf_phone','cf_qualification','cf_restriction','cf_note'].forEach(f=>document.getElementById(f).value='');
+    populateSalesSelect('cf_salesperson');
+  }
+  if(id==='followupModal'){
+    populateCustomerSelect('fu_customer');
+    populateSalesSelect('fu_person');
+    document.getElementById('fu_time').value=new Date().toISOString().slice(0,16);
+  }
+  if(id==='orderModal'){
+    editingId=null;
+    document.getElementById('orderModalTitle').textContent='新建销售订单';
+    ['od_amount','od_note'].forEach(f=>document.getElementById(f).value='');
+    populateCustomerSelect('od_customer');
+    populateSalesSelect('od_sales');
+    populateResourceSelect('od_resource');
+    document.getElementById('od_signdate').value=today();
+  }
+  if(id==='publishModal'){
+    populateCustomerSelect('pub_customer');
+    populateOrderSelect('pub_order');
+    populateResourceSelect('pub_resource');
+    document.getElementById('pub_startdate').value=today();
+  }
+  if(id==='effectModal'){
+    populateCustomerSelect('eff_customer');
+    document.getElementById('eff_period').value='2026-Q2';
+  }
+  if(id==='paymentModal'){
+    populateContractSelect('pay_contract');
+    document.getElementById('pay_date').value=today();
+  }
+}
+function closeModal(id){ document.getElementById(id).classList.remove('open'); editingId=null; }
+
+function switchTab(group,tabId){
+  const container = document.getElementById(tabId).parentElement;
+  container.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  const tabBar = container.previousElementSibling;
+  if(tabBar && tabBar.classList.contains('tabs')){
+    tabBar.querySelectorAll('.tab-btn').forEach(btn=>{
+      btn.classList.toggle('active', btn.getAttribute('onclick').includes(tabId));
+    });
+  }
+}
+
+function addLog(module, action, content){
+  DB.logs.unshift({
+    id:genId('LOG'),time:now(),user:document.getElementById('loginUserName').textContent,
+    role:'管理员',module,action,content,ip:'192.168.1.'+Math.floor(Math.random()*254+1)
+  });
+  if(DB.logs.length>500) DB.logs.pop();
+}
+
+function showToast(msg,type='success'){
+  const t=document.createElement('div');
+  t.style.cssText='position:fixed;bottom:24px;right:24px;padding:10px 18px;border-radius:8px;font-size:13px;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.15);transition:opacity .4s;';
+  t.style.background=type==='success'?'#166534':type==='error'?'#991b1b':'#854d0e';
+  t.style.color='#fff';
+  t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),400);},2400);
+}
+
+// 下拉填充
+function populateCustomerSelect(id){
+  const sel=document.getElementById(id); if(!sel)return;
+  sel.innerHTML=DB.customers.filter(c=>c.status==='正常').map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  if(!sel.innerHTML) sel.innerHTML='<option value="">（暂无客户）</option>';
+}
+function populateSalesSelect(id){
+  const sel=document.getElementById(id); if(!sel)return;
+  sel.innerHTML=SALESPERSONS.map(s=>`<option>${s}</option>`).join('');
+}
+function populateResourceSelect(id){
+  const sel=document.getElementById(id); if(!sel)return;
+  sel.innerHTML=DB.resources.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
+  if(!sel.innerHTML) sel.innerHTML='<option value="">（暂无资源）</option>';
+}
+function populateOrderSelect(id){
+  const sel=document.getElementById(id); if(!sel)return;
+  sel.innerHTML=DB.orders.map(o=>`<option value="${o.id}">${o.id} - ${o.customerName}</option>`).join('');
+  if(!sel.innerHTML) sel.innerHTML='<option value="">（暂无订单）</option>';
+}
+function populateContractSelect(id){
+  const sel=document.getElementById(id); if(!sel)return;
+  sel.innerHTML=DB.contracts.map(c=>`<option value="${c.id}">${c.id} - ${c.customerName}</option>`).join('');
+  if(!sel.innerHTML) sel.innerHTML='<option value="">（暂无合同）</option>';
+}
+
+// 导出表格
+function exportTable(tableId){
+  const tbl=document.getElementById(tableId);
+  if(!tbl){showToast('无数据可导出','error');return;}
+  const ws=XLSX.utils.table_to_sheet(tbl);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Sheet1');
+  XLSX.writeFile(wb,tableId+'_'+today()+'.xlsx');
+  showToast('已导出Excel文件');
+  addLog('系统','导出','导出表格：'+tableId);
+}
+
+// 更新时钟
+function updateClock(){
+  const d=new Date();
+  document.getElementById('nowTime').textContent=d.toLocaleDateString('zh-CN')+'  '+d.toLocaleTimeString('zh-CN',{hour12:false});
+}
+setInterval(updateClock,1000); updateClock();
+
+// ========== 初始化示例数据 ==========
+function initData(){
+  // 客户
+  const industries=['金融保险','航空旅游','快消品','电子数码','汽车','地产','互联网'];
+  const tiers=['战略大客户','核心合作客户','普通客户','潜在跟进客户'];
+  const creditLevels=['AAA','AA','A','B'];
+  const customerNames=['招商银行深圳分行','华为技术有限公司','比亚迪汽车','顺丰速运','平安保险','腾讯广告','茅台集团','蜜雪冰城','奥迪汽车','美的集团','中国联通','格力电器','百度营销','阿里巴巴','字节跳动'];
+  customerNames.forEach((name,i)=>{
+    DB.customers.push({
+      id:genId('C'),name,industry:industries[i%industries.length],
+      tier:tiers[i%4],credit:creditLevels[i%4],
+      salesperson:SALESPERSONS[i%SALESPERSONS.length],
+      contact:'联系人'+(i+1),phone:'138'+String(10000000+i*11111).slice(0,8),
+      qualification:'91440300'+String(100000000+i),restriction:'',note:'',
+      status:'正常',totalAmount:Math.floor(Math.random()*500+50),
+      createTime:now()
+    });
+  });
+
+  // 广告资源
+  const resTypes=['机载媒体','客舱媒体','机身广告','贵宾室广告','廊桥广告'];
+  const resNames=['行李架广告位(全机队)','座椅背板媒体(全机队)','机身尾翼广告位','贵宾室LED大屏','廊桥灯箱广告','个人娱乐系统开机页','餐盘纸广告','安全须知卡广告','贵宾室LOGO冠名','廊桥过道广告'];
+  resNames.forEach((name,i)=>{
+    DB.resources.push({
+      id:genId('R'),name,type:resTypes[i%5],
+      listprice:Math.floor(Math.random()*30+10),
+      agreeprice:Math.floor(Math.random()*20+8),
+      pkgprice:Math.floor(Math.random()*15+6),
+      status:['可用','可用','可用','已售','可用'][i%5],
+      desc:'深航全机队广告点位，覆盖多条黄金航线',
+      createTime:now()
+    });
+  });
+
+  // 销售订单
+  const orderStatuses=['商机录入','方案报价','合同签约','投放排期','执行中','回款中','已完结'];
+  const adTypes=['机载媒体','客舱媒体','机身广告','贵宾室广告','廊桥广告'];
+  for(let i=0;i<20;i++){
+    const customer=DB.customers[i%DB.customers.length];
+    const resource=DB.resources[i%DB.resources.length];
+    const amount=Math.floor(Math.random()*80+20);
+    const paid=Math.floor(amount*(0.3+Math.random()*0.7));
+    DB.orders.push({
+      id:'AD2026'+String(1001+i),
+      customerId:customer.id,customerName:customer.name,
+      adtype:adTypes[i%5],resourceId:resource.id,resourceName:resource.name,
+      amount,paid,
+      sales:SALESPERSONS[i%SALESPERSONS.length],
+      signdate:today(),
+      startdate:'2026-0'+(i%6+1)+'-01',
+      enddate:'2026-0'+(i%6+3>9?'9':'0'+(i%6+3))+'-30',
+      status:orderStatuses[i%7],note:'',
+      createTime:now()
+    });
+  }
+
+  // 合同
+  DB.orders.forEach((o,i)=>{
+    if(i<15){
+      DB.contracts.push({
+        id:'HT2026'+String(1001+i),orderId:o.id,
+        customerId:o.customerId,customerName:o.customerName,
+        amount:o.amount,paid:o.paid,
+        expiry:'2026-12-31',status:o.paid>=o.amount?'已结清':o.paid>0?'回款中':'未回款',
+        isBadDebt:false,createTime:now()
+      });
+    }
+  });
+
+  // 上下刊
+  const pubStatuses=['投放中','待审核','正式发布','已下刊','排期校验'];
+  const aircrafts=['B-5678','B-7890','B-6543','B-3456','B-9012'];
+  for(let i=0;i<15;i++){
+    const o=DB.orders[i];
+    DB.publishes.push({
+      id:genId('PUB'),customerId:o.customerId,customerName:o.customerName,
+      orderId:o.id,resourceId:o.resourceId,resourceName:o.resourceName,
+      aircraft:aircrafts[i%5],
+      startdate:'2026-0'+(i%5+1)+'-01',enddate:'2026-0'+(i%5+3>9?9:(i%5+3))+'-30',
+      flight:'ZH'+String(1000+i),materialStatus:['已通过','待提交','审核中'][i%3],
+      status:pubStatuses[i%5],note:'',createTime:now()
+    });
+  }
+
+  // 效果数据
+  for(let i=0;i<12;i++){
+    const c=DB.customers[i%DB.customers.length];
+    DB.effects.push({
+      id:genId('EFF'),customerId:c.id,customerName:c.name,
+      adtype:adTypes[i%5],
+      period:['2026-Q1','2026-Q2','2025-Q4'][i%3],
+      reach:Math.floor(Math.random()*50+10),
+      exposure:Math.floor(Math.random()*200+50),
+      completion:Math.floor(Math.random()*30+70),
+      roi:(1.5+Math.random()*3).toFixed(2),
+      reinvest:['强烈意向','有意向','观望','无意向'][i%4],
+      createTime:now()
+    });
+  }
+
+  // KPI配置
+  const kpiItems=[
+    {name:'年度广告营收总目标',type:'营收类',weight:30,yearTarget:3000,quarterTarget:750,monthTarget:250,unit:'万元'},
+    {name:'签约订单目标',type:'签约类',weight:20,yearTarget:80,quarterTarget:20,monthTarget:7,unit:'单'},
+    {name:'回款率目标',type:'回款类',weight:20,yearTarget:90,quarterTarget:90,monthTarget:90,unit:'%'},
+    {name:'新增客户数量目标',type:'客户类',weight:15,yearTarget:30,quarterTarget:8,monthTarget:3,unit:'个'},
+    {name:'老客户复投率目标',type:'客户类',weight:10,yearTarget:60,quarterTarget:60,monthTarget:60,unit:'%'},
+    {name:'广告资源利用率目标',type:'资源类',weight:5,yearTarget:80,quarterTarget:80,monthTarget:80,unit:'%'},
+  ];
+  kpiItems.forEach(k=>DB.kpiConfig.push({id:genId('KPI'),...k}));
+
+  // 用户
+  DB.users.push(
+    {id:genId('USR'),username:'admin',name:'管理员',role:'管理员',dept:'营销委',status:'启用',lastLogin:now()},
+    {id:genId('USR'),username:'zhangzy',name:'张志远',role:'销售管理人员',dept:'广告销售部',status:'启用',lastLogin:now()},
+    {id:genId('USR'),username:'lixm',name:'李晓敏',role:'销售专员',dept:'广告销售部',status:'启用',lastLogin:now()},
+    {id:genId('USR'),username:'wangpf',name:'王鹏飞',role:'运营执行人员',dept:'广告运营部',status:'启用',lastLogin:now()},
+  );
+
+  // 操作日志（示例）
+  const logActions=[
+    {module:'客户管理',action:'新增',content:'新增客户：招商银行深圳分行'},
+    {module:'销售订单',action:'修改',content:'修改订单状态：AD20261001 → 执行中'},
+    {module:'Excel上传',action:'上传',content:'上传广告收入大表，更新56条数据'},
+    {module:'指标监控',action:'查看',content:'查看5月销售指标看板'},
+    {module:'上下刊',action:'新增',content:'新增上刊申请：B-5678 贵宾室LED大屏'},
+  ];
+  logActions.forEach(l=>DB.logs.push({id:genId('LOG'),time:now(),user:'管理员',role:'管理员',...l,ip:'192.168.1.100'}));
+}
+
+initData();
+</script>
+
+<script>
+// ========== 首页看板 ==========
+let revenueChart,orderStatusChart,resourceChart,customerTierChart;
+
+function renderDashboard(){
+  const totalRevenue=DB.orders.reduce((s,o)=>s+o.amount,0);
+  const totalPaid=DB.orders.reduce((s,o)=>s+o.paid,0);
+  const activeOrders=DB.orders.filter(o=>['执行中','回款中','投放排期'].includes(o.status)).length;
+  const totalCustomers=DB.customers.filter(c=>c.status==='正常').length;
+  const resourceUtil=Math.round(DB.resources.filter(r=>r.status==='已售').length/Math.max(1,DB.resources.length)*100);
+  const overdueCount=DB.contracts.filter(c=>c.paid<c.amount && c.status!=='已结清').length;
+
+  const statsHtml=[
+    {cls:'',label:'本年营收总额',value:'¥'+fmtW(totalRevenue),sub:'含回款'+fmtW(totalPaid)},
+    {cls:'green',label:'活跃订单',value:activeOrders+'单',sub:'执行中/回款中'},
+    {cls:'orange',label:'客户总数',value:totalCustomers+'家',sub:'正常状态'},
+    {cls:'red',label:'应收预警',value:overdueCount+'笔',sub:'未完全回款'},
+    {cls:'purple',label:'资源利用率',value:resourceUtil+'%',sub:'已售点位占比'},
+  ].map(s=>`<div class="stat-card ${s.cls}"><div class="label">${s.label}</div><div class="value">${s.value}</div><div class="sub">${s.sub}</div></div>`).join('');
+  document.getElementById('dashStatGrid').innerHTML=statsHtml;
+
+  // 预警横幅
+  const banners=[];
+  if(overdueCount>0) banners.push(`<div class="alert alert-danger">🔴 当前有 <b>${overdueCount}</b> 笔合同存在未回款情况，请及时跟进！</div>`);
+  if(resourceUtil<60) banners.push(`<div class="alert alert-warning">⚠️ 广告资源利用率偏低（${resourceUtil}%），建议加强销售推广！</div>`);
+  const pendingPublish=DB.publishes.filter(p=>p.status==='待审核').length;
+  if(pendingPublish>0) banners.push(`<div class="alert alert-info">📢 有 <b>${pendingPublish}</b> 条上刊申请待审核</div>`);
+  document.getElementById('alertBanner').innerHTML=banners.join('');
+
+  // 待办事项
+  const todos=[];
+  DB.orders.filter(o=>o.status==='方案报价').forEach(o=>todos.push({type:'warning',text:`订单 ${o.id} 待确认签约 - ${o.customerName}`}));
+  DB.contracts.filter(c=>c.paid<c.amount).slice(0,3).forEach(c=>todos.push({type:'danger',text:`合同 ${c.id} 未回款 ¥${fmtW(c.amount-c.paid)} - ${c.customerName}`}));
+  DB.publishes.filter(p=>p.status==='待审核').slice(0,3).forEach(p=>todos.push({type:'info',text:`上刊申请 ${p.id.slice(-6)} 待审核 - ${p.customerName}`}));
+  document.getElementById('todoList').innerHTML=todos.slice(0,8).map(t=>
+    `<div class="alert alert-${t.type}" style="margin-bottom:6px;">${t.text}</div>`
+  ).join('')||'<p style="color:var(--gray-500);text-align:center;padding:20px;">暂无待办事项 ✅</p>';
+
+  // 近期订单
+  const recentOrders=DB.orders.slice(0,8);
+  document.getElementById('recentOrderTable').innerHTML=recentOrders.map(o=>{
+    const tag=getOrderTag(o.status);
+    return `<tr><td>${o.customerName}</td><td>¥${fmtW(o.amount)}</td><td>${tag}</td><td>${o.signdate}</td></tr>`;
+  }).join('');
+
+  // 图表
+  renderDashboardCharts();
+}
+
+function renderDashboardCharts(){
+  const months=['1月','2月','3月','4月','5月','6月'];
+  const revenueData=[180,220,195,310,280,340];
+
+  if(revenueChart) revenueChart.destroy();
+  revenueChart=new Chart(document.getElementById('chartRevenue'),{
+    type:'line',
+    data:{labels:months,datasets:[{label:'营收(万)',data:revenueData,borderColor:'#1a5fa8',backgroundColor:'rgba(26,95,168,.1)',fill:true,tension:.4,pointRadius:4}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:false,ticks:{callback:v=>v+'万'}}}}
+  });
+
+  const statusCount={};
+  DB.orders.forEach(o=>statusCount[o.status]=(statusCount[o.status]||0)+1);
+  if(orderStatusChart) orderStatusChart.destroy();
+  orderStatusChart=new Chart(document.getElementById('chartOrderStatus'),{
+    type:'doughnut',
+    data:{
+      labels:Object.keys(statusCount),
+      datasets:[{data:Object.values(statusCount),backgroundColor:['#1a5fa8','#27ae60','#e86c1f','#e74c3c','#f39c12','#7c3aed','#64748b']}]
+    },
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}
+  });
+
+  if(resourceChart) resourceChart.destroy();
+  const resTypes=['机载媒体','客舱媒体','机身广告','贵宾室广告','廊桥广告'];
+  const resCounts=resTypes.map(t=>DB.resources.filter(r=>r.type===t&&r.status==='已售').length);
+  const resTotal=resTypes.map(t=>DB.resources.filter(r=>r.type===t).length);
+  resourceChart=new Chart(document.getElementById('chartResource'),{
+    type:'bar',
+    data:{
+      labels:resTypes,
+      datasets:[
+        {label:'已售',data:resCounts,backgroundColor:'#1a5fa8'},
+        {label:'可用',data:resTotal.map((t,i)=>t-resCounts[i]),backgroundColor:'#e2e8f0'}
+      ]
+    },
+    options:{responsive:true,plugins:{legend:{position:'bottom'}},scales:{x:{stacked:true},y:{stacked:true}}}
+  });
+
+  const tierCount={};
+  DB.customers.forEach(c=>tierCount[c.tier]=(tierCount[c.tier]||0)+1);
+  if(customerTierChart) customerTierChart.destroy();
+  customerTierChart=new Chart(document.getElementById('chartCustomerTier'),{
+    type:'pie',
+    data:{
+      labels:Object.keys(tierCount),
+      datasets:[{data:Object.values(tierCount),backgroundColor:['#1a5fa8','#27ae60','#f39c12','#64748b']}]
+    },
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}
+  });
+}
+
+function refreshDashboard(){ renderDashboard(); showToast('数据已刷新'); }
+function exportDashboard(){ showToast('导出报表功能开发中'); }
+function showNotify(){
+  document.getElementById('notifyContent').innerHTML=DB.logs.slice(0,5).map(l=>
+    `<div class="alert alert-info" style="margin-bottom:6px;"><b>${l.time}</b><br>${l.content}</div>`
+  ).join('');
+  openModal('notifyModal');
+}
+
+// ========== 客户管理 ==========
+let custPage=1; const CUST_PAGE=12;
+function renderCustomers(){
+  const q=(document.getElementById('searchCustomer').value||'').toLowerCase();
+  const tier=document.getElementById('filterCustomerTier').value;
+  const status=document.getElementById('filterCustomerStatus').value;
+  let data=DB.customers.filter(c=>
+    (!q||c.name.toLowerCase().includes(q)||c.industry.toLowerCase().includes(q))&&
+    (!tier||c.tier===tier)&&(!status||c.status===status)
+  );
+  const total=data.length;
+  const totalPages=Math.ceil(total/CUST_PAGE);
+  if(custPage>totalPages) custPage=1;
+  const sliced=data.slice((custPage-1)*CUST_PAGE,custPage*CUST_PAGE);
+  document.getElementById('customerTbody').innerHTML=sliced.map(c=>`
+    <tr>
+      <td><b>${c.name}</b></td>
+      <td>${c.industry}</td>
+      <td><span class="tag ${getTierTagClass(c.tier)}">${c.tier}</span></td>
+      <td>${c.salesperson}</td>
+      <td><span class="tag ${getCreditTag(c.credit)}">${c.credit}</span></td>
+      <td>${c.contact} ${c.phone}</td>
+      <td>¥${fmtW(c.totalAmount)}</td>
+      <td><span class="tag ${c.status==='正常'?'tag-green':c.status==='归档'?'tag-gray':'tag-red'}">${c.status}</span></td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="editCustomer('${c.id}')">编辑</button>
+        <button class="btn btn-outline btn-sm" onclick="viewCustomerDetail('${c.id}')">详情</button>
+        <button class="btn btn-ghost btn-sm" onclick="archiveCustomer('${c.id}')">归档</button>
+      </td>
+    </tr>
+  `).join('');
+  renderPager('customerPager',totalPages,custPage,p=>{custPage=p;renderCustomers();});
+}
+
+function getTierTagClass(tier){
+  return tier==='战略大客户'?'tag-blue':tier==='核心合作客户'?'tag-green':tier==='普通客户'?'tag-yellow':'tag-gray';
+}
+function getCreditTag(c){return c==='AAA'?'tag-blue':c==='AA'?'tag-green':c==='A'?'tag-yellow':'tag-orange';}
+function getOrderTag(status){
+  const m={'合同签约':'tag-green','执行中':'tag-blue','已完结':'tag-gray','方案报价':'tag-yellow','回款中':'tag-orange','已终止':'tag-red','商机录入':'tag-gray','投放排期':'tag-purple'};
+  return `<span class="tag ${m[status]||'tag-gray'}">${status}</span>`;
+}
+
+function saveCustomer(){
+  const name=document.getElementById('cf_name').value.trim();
+  if(!name){showToast('请输入客户全称','error');return;}
+  if(editingId){
+    const c=DB.customers.find(x=>x.id===editingId);
+    if(c){
+      c.name=name;c.industry=document.getElementById('cf_industry').value;
+      c.tier=document.getElementById('cf_tier').value;c.credit=document.getElementById('cf_credit').value;
+      c.salesperson=document.getElementById('cf_salesperson').value;
+      c.contact=document.getElementById('cf_contact').value;c.phone=document.getElementById('cf_phone').value;
+      c.qualification=document.getElementById('cf_qualification').value;
+      c.restriction=document.getElementById('cf_restriction').value;
+      c.note=document.getElementById('cf_note').value;
+    }
+    addLog('客户管理','修改',`修改客户：${name}`);
+    showToast('客户信息已更新');
+  } else {
+    DB.customers.push({
+      id:genId('C'),name,industry:document.getElementById('cf_industry').value,
+      tier:document.getElementById('cf_tier').value,credit:document.getElementById('cf_credit').value,
+      salesperson:document.getElementById('cf_salesperson').value,
+      contact:document.getElementById('cf_contact').value,phone:document.getElementById('cf_phone').value,
+      qualification:document.getElementById('cf_qualification').value,
+      restriction:document.getElementById('cf_restriction').value,note:document.getElementById('cf_note').value,
+      status:'正常',totalAmount:0,createTime:now()
+    });
+    addLog('客户管理','新增',`新增客户：${name}`);
+    showToast('客户添加成功');
+  }
+  closeModal('customerModal');renderCustomers();
+}
+
+function editCustomer(id){
+  const c=DB.customers.find(x=>x.id===id); if(!c)return;
+  editingId=id;
+  openModal('customerModal');
+  document.getElementById('customerModalTitle').textContent='编辑客户';
+  document.getElementById('cf_name').value=c.name;
+  document.getElementById('cf_industry').value=c.industry;
+  document.getElementById('cf_tier').value=c.tier;
+  document.getElementById('cf_credit').value=c.credit;
+  document.getElementById('cf_salesperson').value=c.salesperson;
+  document.getElementById('cf_contact').value=c.contact;
+  document.getElementById('cf_phone').value=c.phone;
+  document.getElementById('cf_qualification').value=c.qualification;
+  document.getElementById('cf_restriction').value=c.restriction;
+  document.getElementById('cf_note').value=c.note;
+}
+function archiveCustomer(id){
+  const c=DB.customers.find(x=>x.id===id); if(!c)return;
+  c.status=c.status==='正常'?'归档':'正常';
+  addLog('客户管理','修改',`${c.status==='归档'?'归档':'恢复'}客户：${c.name}`);
+  showToast(`已${c.status}`);renderCustomers();
+}
+function viewCustomerDetail(id){
+  const c=DB.customers.find(x=>x.id===id); if(!c)return;
+  const orders=DB.orders.filter(o=>o.customerId===id);
+  const totalAmt=orders.reduce((s,o)=>s+o.amount,0);
+  alert(`【${c.name}】\n行业：${c.industry} | 等级：${c.tier} | 信用：${c.credit}\n归属销售：${c.salesperson}\n关联订单：${orders.length}单，合计：¥${fmtW(totalAmt)}\n联系人：${c.contact} ${c.phone}`);
+}
+
+// ========== 跟进记录 ==========
+function renderFollowups(){
+  const q=(document.getElementById('searchFollowup').value||'').toLowerCase();
+  const type=document.getElementById('filterFollowupType').value;
+  let data=DB.followups.filter(f=>
+    (!q||f.customerName.toLowerCase().includes(q)||f.content.toLowerCase().includes(q))&&
+    (!type||f.type===type)
+  );
+  if(!data.length){
+    document.getElementById('followupTimeline').innerHTML='<p style="color:var(--gray-500);text-align:center;padding:30px;">暂无跟进记录</p>';
+    return;
+  }
+  document.getElementById('followupTimeline').innerHTML=data.slice(0,30).map(f=>`
+    <div class="tl-item">
+      <div class="tl-dot ${f.type==='电话沟通'?'':'green'}"></div>
+      <div class="tl-content">
+        <div class="tl-title">${f.customerName} - <span class="tag tag-blue" style="font-size:10px;">${f.type}</span></div>
+        <div class="tl-meta">${f.time} · ${f.person}</div>
+        <div class="tl-desc">${f.content}</div>
+        ${f.next?`<div class="tl-desc" style="color:var(--accent);">📌 下步计划：${f.next}</div>`:''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function saveFollowup(){
+  const cid=document.getElementById('fu_customer').value;
+  const c=DB.customers.find(x=>x.id===cid);
+  const content=document.getElementById('fu_content').value.trim();
+  if(!content){showToast('请输入跟进内容','error');return;}
+  DB.followups.unshift({
+    id:genId('F'),customerId:cid,customerName:c?c.name:'未知客户',
+    type:document.getElementById('fu_type').value,
+    time:document.getElementById('fu_time').value,
+    person:document.getElementById('fu_person').value,
+    content,next:document.getElementById('fu_next').value
+  });
+  addLog('客户管理','新增',`新增跟进记录：${c?c.name:'客户'}`);
+  closeModal('followupModal');renderFollowups();showToast('跟进记录已保存');
+}
+
+// ========== 分页渲染 ==========
+function renderPager(containerId,totalPages,current,onPage){
+  if(totalPages<=1){document.getElementById(containerId).innerHTML='';return;}
+  let html='';
+  for(let i=1;i<=Math.min(totalPages,8);i++){
+    html+=`<button class="${i===current?'active':''}" onclick="(${onPage.toString()})(${i})">${i}</button>`;
+  }
+  document.getElementById(containerId).innerHTML=html;
+}
+</script>
+
+<script>
+// ========== 销售订单 ==========
+let ordPage=1; const ORD_PAGE=12;
+function renderOrders(){
+  const q=(document.getElementById('searchOrder').value||'').toLowerCase();
+  const status=document.getElementById('filterOrderStatus').value;
+  const sales=document.getElementById('filterOrderSales').value;
+  let data=DB.orders.filter(o=>
+    (!q||o.id.toLowerCase().includes(q)||o.customerName.toLowerCase().includes(q))&&
+    (!status||o.status===status)&&(!sales||o.sales===sales)
+  );
+  // 更新销售下拉
+  const salesSel=document.getElementById('filterOrderSales');
+  const curSales=salesSel.value;
+  salesSel.innerHTML='<option value="">全部销售</option>'+SALESPERSONS.map(s=>`<option ${s===curSales?'selected':''}>${s}</option>`).join('');
+
+  // 统计卡
+  const stats=[
+    {id:'orderStat0',label:'订单总数',value:DB.orders.length+'单'},
+    {id:'orderStat1',label:'总签约金额',value:'¥'+fmtW(DB.orders.reduce((s,o)=>s+o.amount,0))},
+    {id:'orderStat2',label:'已回款',value:'¥'+fmtW(DB.orders.reduce((s,o)=>s+o.paid,0))},
+    {id:'orderStat3',label:'执行中',value:DB.orders.filter(o=>o.status==='执行中').length+'单'},
+    {id:'orderStat4',label:'已完结',value:DB.orders.filter(o=>o.status==='已完结').length+'单'},
+  ];
+  stats.forEach(s=>{
+    const el=document.getElementById(s.id);
+    if(el) el.innerHTML=`<div class="label">${s.label}</div><div class="value">${s.value}</div>`;
+  });
+
+  const total=data.length;
+  const totalPages=Math.ceil(total/ORD_PAGE);
+  if(ordPage>totalPages) ordPage=1;
+  const sliced=data.slice((ordPage-1)*ORD_PAGE,ordPage*ORD_PAGE);
+  document.getElementById('orderTbody').innerHTML=sliced.map(o=>`
+    <tr>
+      <td><b>${o.id}</b></td>
+      <td>${o.customerName}</td>
+      <td>${o.adtype}</td>
+      <td>¥${fmtW(o.amount)}</td>
+      <td>${o.sales}</td>
+      <td>${o.signdate}</td>
+      <td>${o.startdate} ~ ${o.enddate}</td>
+      <td>${getOrderTag(o.status)}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="editOrder('${o.id}')">编辑</button>
+        <button class="btn btn-outline btn-sm" onclick="advanceOrderStatus('${o.id}')">推进</button>
+        <button class="btn btn-danger btn-sm" onclick="terminateOrder('${o.id}')">终止</button>
+      </td>
+    </tr>
+  `).join('');
+  renderPager('orderPager',totalPages,ordPage,p=>{ordPage=p;renderOrders();});
+}
+
+function saveOrder(){
+  const cid=document.getElementById('od_customer').value;
+  const c=DB.customers.find(x=>x.id===cid);
+  const amount=parseFloat(document.getElementById('od_amount').value)||0;
+  if(!cid){showToast('请选择客户','error');return;}
+  if(!amount){showToast('请输入合同金额','error');return;}
+  if(editingId){
+    const o=DB.orders.find(x=>x.id===editingId);
+    if(o){
+      o.customerId=cid;o.customerName=c?c.name:'';
+      o.adtype=document.getElementById('od_adtype').value;
+      o.amount=amount;o.paid=o.paid||0;
+      o.sales=document.getElementById('od_sales').value;
+      o.signdate=document.getElementById('od_signdate').value;
+      o.startdate=document.getElementById('od_startdate').value;
+      o.enddate=document.getElementById('od_enddate').value;
+      o.status=document.getElementById('od_status').value;
+      o.note=document.getElementById('od_note').value;
+    }
+    addLog('销售订单','修改',`修改订单：${editingId}`);
+    showToast('订单已更新');
+  } else {
+    const id='AD2026'+String(Date.now()).slice(-6);
+    DB.orders.unshift({
+      id,customerId:cid,customerName:c?c.name:'',
+      adtype:document.getElementById('od_adtype').value,
+      resourceId:document.getElementById('od_resource').value,resourceName:'',
+      amount,paid:0,sales:document.getElementById('od_sales').value,
+      signdate:document.getElementById('od_signdate').value,
+      startdate:document.getElementById('od_startdate').value,
+      enddate:document.getElementById('od_enddate').value,
+      status:document.getElementById('od_status').value,
+      note:document.getElementById('od_note').value,createTime:now()
+    });
+    addLog('销售订单','新增',`新增订单：${id} - ${c?c.name:''}`);
+    showToast('订单创建成功');
+  }
+  closeModal('orderModal');renderOrders();
+}
+function editOrder(id){
+  const o=DB.orders.find(x=>x.id===id); if(!o)return;
+  editingId=id;openModal('orderModal');
+  document.getElementById('orderModalTitle').textContent='编辑订单';
+  populateCustomerSelect('od_customer');
+  document.getElementById('od_customer').value=o.customerId;
+  document.getElementById('od_adtype').value=o.adtype;
+  document.getElementById('od_amount').value=o.amount;
+  document.getElementById('od_sales').value=o.sales;
+  document.getElementById('od_signdate').value=o.signdate;
+  document.getElementById('od_startdate').value=o.startdate;
+  document.getElementById('od_enddate').value=o.enddate;
+  document.getElementById('od_status').value=o.status;
+  document.getElementById('od_note').value=o.note||'';
+}
+function advanceOrderStatus(id){
+  const o=DB.orders.find(x=>x.id===id); if(!o)return;
+  const flow=['商机录入','方案报价','合同签约','投放排期','执行中','回款中','已完结'];
+  const idx=flow.indexOf(o.status);
+  if(idx<flow.length-1){o.status=flow[idx+1];addLog('销售订单','修改',`推进订单状态：${id} → ${o.status}`);showToast(`已推进至：${o.status}`);}
+  else showToast('订单已完结','error');
+  renderOrders();
+}
+function terminateOrder(id){
+  if(!confirm('确认终止此订单？')) return;
+  const o=DB.orders.find(x=>x.id===id); if(!o)return;
+  o.status='已终止';
+  addLog('销售订单','修改',`终止订单：${id}`);
+  showToast('订单已终止');renderOrders();
+}
+
+// ========== 资源价目 ==========
+function renderResources(){
+  const q=(document.getElementById('searchResource')||{}).value||'';
+  const typeFilter=(document.getElementById('filterResourceType')||{}).value||'';
+  const statusFilter=(document.getElementById('filterResourceStatus')||{}).value||'';
+  const tbody=document.getElementById('resourceTbody');
+  if(!tbody) return;
+  
+  let list=DB.resources.filter(r=>{
+    const matchQ=!q||(r.name&&r.name.includes(q))||(r.type&&r.type.includes(q));
+    const matchType=!typeFilter||r.type===typeFilter;
+    const matchStatus=!statusFilter||r.status===statusFilter;
+    return matchQ&&matchType&&matchStatus;
+  });
+  
+  if(list.length===0){
+    tbody.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--gray-500);padding:30px;">暂无资源数据</td></tr>';
+    return;
+  }
+  
+  tbody.innerHTML=list.map(r=>{
+    const statusColor=r.status==='部分使用'?'warning':r.status==='已售'||r.status==='占用中'?'danger':'success';
+    const usedN=r.usedNarrow||'-';
+    const usedW=r.usedWide||'-';
+    const availN=r.availNarrow||'-';
+    const availW=r.availWide||'-';
+    return `<tr>
+      <td><strong>${r.name||''}</strong></td>
+      <td>${r.type||''}</td>
+      <td style="font-size:12px;">${r.desc||r.remark||''}</td>
+      <td style="text-align:center;">${usedN}</td>
+      <td style="text-align:center;">${usedW}</td>
+      <td style="text-align:center;">${availN}</td>
+      <td style="text-align:center;">${availW}</td>
+      <td><span class="badge badge-${statusColor}">${r.status||'可用'}</span></td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="editResource('${r.id}')">编辑</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteResource('${r.id}')">删除</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function saveResource(){
+  const name=document.getElementById('res_name').value.trim();
+  if(!name){showToast('请输入资源名称','error');return;}
+  DB.resources.push({
+    id:genId('R'),name,type:document.getElementById('res_type').value,
+    listprice:parseFloat(document.getElementById('res_listprice').value)||0,
+    agreeprice:parseFloat(document.getElementById('res_agreeprice').value)||0,
+    pkgprice:parseFloat(document.getElementById('res_pkgprice').value)||0,
+    status:document.getElementById('res_status').value,
+    desc:document.getElementById('res_desc').value,createTime:now()
+  });
+  addLog('资源管理','新增',`新增广告资源：${name}`);
+  closeModal('resourceModal');renderResources();showToast('资源添加成功');
+}
+function editResource(id){
+  const r=DB.resources.find(x=>x.id===id); if(!r)return;
+  openModal('resourceModal');
+  document.getElementById('res_name').value=r.name;
+  document.getElementById('res_type').value=r.type;
+  document.getElementById('res_listprice').value=r.listprice;
+  document.getElementById('res_agreeprice').value=r.agreeprice;
+  document.getElementById('res_pkgprice').value=r.pkgprice;
+  document.getElementById('res_status').value=r.status;
+  document.getElementById('res_desc').value=r.desc||'';
+}
+function toggleResourceStatus(id){
+  const r=DB.resources.find(x=>x.id===id); if(!r)return;
+  r.status=r.status==='可用'?'已售':'可用';
+  addLog('资源管理','修改',`更新资源状态：${r.name} → ${r.status}`);
+  renderResources();showToast('状态已更新');
+}
+
+// ========== 合同回款 ==========
+function renderContracts(){
+  const stats=[
+    {id:'contractStat0',label:'合同总数',value:DB.contracts.length+'份'},
+    {id:'contractStat1',label:'已回款',value:'¥'+fmtW(DB.contracts.reduce((s,c)=>s+c.paid,0))},
+    {id:'contractStat2',label:'未回款',value:'¥'+fmtW(DB.contracts.reduce((s,c)=>s+c.amount-c.paid,0))},
+    {id:'contractStat3',label:'平均回款率',value:Math.round(DB.contracts.reduce((s,c)=>s+(c.paid/Math.max(1,c.amount)*100),0)/Math.max(1,DB.contracts.length))+'%'},
+  ];
+  stats.forEach(s=>{
+    const el=document.getElementById(s.id);
+    if(el) el.innerHTML=`<div class="label">${s.label}</div><div class="value">${s.value}</div>`;
+  });
+
+  document.getElementById('contractTbody').innerHTML=DB.contracts.map(c=>{
+    const rate=Math.round(c.paid/Math.max(1,c.amount)*100);
+    return `<tr>
+      <td><b>${c.id}</b></td>
+      <td>${c.customerName}</td>
+      <td>¥${fmtW(c.amount)}</td>
+      <td>¥${fmtW(c.paid)}</td>
+      <td>¥${fmtW(c.amount-c.paid)}</td>
+      <td>
+        <div class="progress-bar" style="width:80px;display:inline-block;">
+          <div class="progress-fill ${rate>=90?'green':rate>=60?'':'red'}" style="width:${rate}%"></div>
+        </div>
+        <span style="font-size:11px;margin-left:4px;">${rate}%</span>
+      </td>
+      <td>${c.expiry}</td>
+      <td><span class="tag ${c.status==='已结清'?'tag-green':c.status==='回款中'?'tag-yellow':'tag-red'}">${c.status}</span></td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="openModal('paymentModal')">登记回款</button>
+        <button class="btn btn-danger btn-sm" onclick="markBadDebt('${c.id}')">坏账</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  // 逾期列表
+  const overdue=DB.contracts.filter(c=>c.paid<c.amount&&!c.isBadDebt);
+  document.getElementById('overdueList').innerHTML=overdue.length?
+    overdue.map(c=>`<div class="alert alert-danger">合同 <b>${c.id}</b> - ${c.customerName}，未回款 ¥${fmtW(c.amount-c.paid)}，到期：${c.expiry}</div>`).join(''):
+    '<p style="color:var(--gray-500);text-align:center;padding:20px;">暂无逾期合同 ✅</p>';
+
+  // 坏账列表
+  const badDebt=DB.contracts.filter(c=>c.isBadDebt);
+  document.getElementById('badDebtList').innerHTML=badDebt.length?
+    badDebt.map(c=>`<div class="alert alert-warning">合同 <b>${c.id}</b> - ${c.customerName}，已标记坏账，涉及金额 ¥${fmtW(c.amount-c.paid)}</div>`).join(''):
+    '<p style="color:var(--gray-500);text-align:center;padding:20px;">暂无坏账记录</p>';
+}
+
+function savePayment(){
+  const cid=document.getElementById('pay_contract').value;
+  const c=DB.contracts.find(x=>x.id===cid);
+  const amount=parseFloat(document.getElementById('pay_amount').value)||0;
+  if(!cid||!amount){showToast('请填写完整信息','error');return;}
+  if(c){
+    c.paid=Math.min(c.amount,c.paid+amount);
+    if(c.paid>=c.amount) c.status='已结清';
+    DB.payments.push({id:genId('PAY'),contractId:cid,customerName:c.customerName,amount,
+      date:document.getElementById('pay_date').value,method:document.getElementById('pay_method').value,
+      note:document.getElementById('pay_note').value,createTime:now()});
+    addLog('合同回款','新增',`登记回款：${cid} ¥${fmtW(amount)}`);
+    showToast('回款已登记');
+  }
+  closeModal('paymentModal');renderContracts();
+}
+function markBadDebt(id){
+  if(!confirm('确认标记为坏账？')) return;
+  const c=DB.contracts.find(x=>x.id===id); if(!c)return;
+  c.isBadDebt=true;c.status='坏账';
+  addLog('合同回款','修改',`标记坏账：${id}`);
+  showToast('已标记坏账');renderContracts();
+}
+</script>
+
+<script>
+// ========== 销售指标监控看板 ==========
+let kpiPersonalChart,kpiRadarChart;
+function renderKPIBoard(){
+  const period=document.getElementById('kpiPeriodFilter').value;
+  const periodLabel={'year':'年度','quarter':'季度','month':'本月'}[period]||'本月';
+  document.getElementById('kpiPeriodLabel').textContent=periodLabel+'数据';
+
+  // 整体目标完成情况
+  const totalTarget=period==='year'?3000:period==='quarter'?750:250;
+  const totalRevenue=DB.orders.reduce((s,o)=>s+o.amount,0);
+  const totalPaid=DB.orders.reduce((s,o)=>s+o.paid,0);
+  const rate=Math.min(100,Math.round(totalRevenue/totalTarget*100));
+  const payRate=Math.round(totalPaid/Math.max(1,totalRevenue)*100);
+  const newCustomers=DB.customers.filter(c=>c.status==='正常').length;
+  const signCount=DB.orders.filter(o=>o.status==='合同签约'||o.status==='执行中'||o.status==='已完结').length;
+
+  document.getElementById('kpiOverallContent').innerHTML=`
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-bottom:16px;">
+      <div>
+        <div style="font-size:13px;color:var(--gray-500);margin-bottom:8px;">营收完成率</div>
+        <div style="font-size:28px;font-weight:700;color:${rate>=90?'var(--success)':rate>=70?'var(--warning)':'var(--danger)'};">${rate}%</div>
+        <div class="progress-bar" style="margin-top:6px;"><div class="progress-fill ${rate>=90?'green':''}" style="width:${rate}%;"></div></div>
+        <div style="font-size:12px;color:var(--gray-500);margin-top:4px;">¥${fmtW(totalRevenue)} / ¥${fmtW(totalTarget)}</div>
+      </div>
+      <div>
+        <div style="font-size:13px;color:var(--gray-500);margin-bottom:8px;">回款率</div>
+        <div style="font-size:28px;font-weight:700;color:${payRate>=90?'var(--success)':payRate>=70?'var(--warning)':'var(--danger)'};">${payRate}%</div>
+        <div class="progress-bar" style="margin-top:6px;"><div class="progress-fill ${payRate>=90?'green':''}" style="width:${payRate}%;"></div></div>
+        <div style="font-size:12px;color:var(--gray-500);margin-top:4px;">已回款¥${fmtW(totalPaid)}</div>
+      </div>
+      <div>
+        <div style="font-size:13px;color:var(--gray-500);margin-bottom:8px;">签约完成</div>
+        <div style="font-size:28px;font-weight:700;color:var(--primary);">${signCount}单</div>
+        <div class="progress-bar" style="margin-top:6px;"><div class="progress-fill" style="width:${Math.min(100,signCount/20*100)}%;"></div></div>
+        <div style="font-size:12px;color:var(--gray-500);margin-top:4px;">目标：20单</div>
+      </div>
+      <div>
+        <div style="font-size:13px;color:var(--gray-500);margin-bottom:8px;">新增客户</div>
+        <div style="font-size:28px;font-weight:700;color:var(--primary);">${newCustomers}家</div>
+        <div class="progress-bar" style="margin-top:6px;"><div class="progress-fill" style="width:${Math.min(100,newCustomers/30*100)}%;"></div></div>
+        <div style="font-size:12px;color:var(--gray-500);margin-top:4px;">目标：30家</div>
+      </div>
+    </div>
+  `;
+
+  // 预警
+  const alerts=[];
+  if(rate<70) alerts.push({type:'danger',msg:`营收完成率仅${rate}%，红色预警！距目标缺口¥${fmtW(totalTarget-totalRevenue)}`});
+  else if(rate<90) alerts.push({type:'warning',msg:`营收完成率${rate}%，黄色预警，需加快推进！`});
+  if(payRate<70) alerts.push({type:'danger',msg:`回款率偏低${payRate}%，请及时催款！`});
+  DB.contracts.filter(c=>c.paid<c.amount&&!c.isBadDebt).forEach(c=>
+    alerts.push({type:'warning',msg:`合同${c.id}（${c.customerName}）未完全回款，剩余¥${fmtW(c.amount-c.paid)}`})
+  );
+  document.getElementById('kpiAlerts').innerHTML=alerts.length?
+    alerts.map(a=>`<div class="alert alert-${a.type}">${a.msg}</div>`).join(''):
+    '<div class="alert alert-success">✅ 所有指标运行正常！</div>';
+
+  // 个人指标明细
+  const personData=SALESPERSONS.map(name=>{
+    const myOrders=DB.orders.filter(o=>o.sales===name);
+    const revenue=myOrders.reduce((s,o)=>s+o.amount,0);
+    const paid=myOrders.reduce((s,o)=>s+o.paid,0);
+    const target=500;
+    const rr=Math.round(revenue/target*100);
+    const pr=Math.round(paid/Math.max(1,revenue)*100);
+    const nc=DB.customers.filter(c=>c.salesperson===name).length;
+    const score=Math.round(rr*0.4+pr*0.3+Math.min(100,nc*5)*0.3);
+    return {name,revenue,target,rr,pr,nc,score,signCount:myOrders.filter(o=>['合同签约','执行中','已完结'].includes(o.status)).length};
+  });
+  document.getElementById('kpiPersonalTbody').innerHTML=personData.map(p=>`
+    <tr>
+      <td><b>${p.name}</b></td>
+      <td>${fmtW(p.target)}</td>
+      <td>${fmtW(p.revenue)}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="progress-bar" style="width:60px;"><div class="progress-fill ${p.rr>=90?'green':p.rr>=70?'orange':'red'}" style="width:${Math.min(100,p.rr)}%;"></div></div>
+          <span>${p.rr}%</span>
+        </div>
+      </td>
+      <td>7单</td><td>${p.signCount}单</td>
+      <td>${p.pr}%</td><td>${p.nc}家</td>
+      <td><b style="color:${p.score>=80?'var(--success)':p.score>=60?'var(--warning)':'var(--danger)'};">${p.score}</b></td>
+      <td><span class="tag ${p.rr>=90?'tag-green':p.rr>=70?'tag-yellow':'tag-red'}">${p.rr>=90?'达标':p.rr>=70?'预警':'未达标'}</span></td>
+    </tr>
+  `).join('');
+
+  // 图表
+  if(kpiPersonalChart) kpiPersonalChart.destroy();
+  kpiPersonalChart=new Chart(document.getElementById('chartKPIPersonal'),{
+    type:'bar',
+    data:{
+      labels:personData.map(p=>p.name),
+      datasets:[
+        {label:'完成率%',data:personData.map(p=>p.rr),backgroundColor:personData.map(p=>p.rr>=90?'#27ae60':p.rr>=70?'#f39c12':'#e74c3c')},
+      ]
+    },
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{min:0,max:150,ticks:{callback:v=>v+'%'}}}}
+  });
+
+  if(kpiRadarChart) kpiRadarChart.destroy();
+  kpiRadarChart=new Chart(document.getElementById('chartKPIRadar'),{
+    type:'radar',
+    data:{
+      labels:['营收完成率','回款率','签约率','新增客户','资源利用率','复投率'],
+      datasets:[
+        {label:'实际值',data:[rate,payRate,signCount*5,Math.min(100,newCustomers*3),75,60],backgroundColor:'rgba(26,95,168,.15)',borderColor:'#1a5fa8',pointBackgroundColor:'#1a5fa8'},
+        {label:'目标值',data:[100,90,100,100,80,60],backgroundColor:'rgba(232,108,31,.1)',borderColor:'#e86c1f',borderDash:[4,4]}
+      ]
+    },
+    options:{responsive:true,scales:{r:{min:0,max:120}}}
+  });
+}
+
+// ========== KPI配置 ==========
+function renderKPIConfig(){
+  document.getElementById('kpiConfigTbody').innerHTML=DB.kpiConfig.map(k=>`
+    <tr>
+      <td><b>${k.name}</b></td>
+      <td><span class="tag tag-blue">${k.type}</span></td>
+      <td>${k.weight}%</td>
+      <td>${k.yearTarget}${k.unit}</td>
+      <td>${k.quarterTarget}${k.unit}</td>
+      <td>${k.monthTarget}${k.unit}</td>
+      <td>${k.unit}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="deleteKPIItem('${k.id}')">删除</button>
+      </td>
+    </tr>
+  `).join('');
+}
+function saveKPIItem(){
+  const name=document.getElementById('kc_name').value.trim();
+  if(!name){showToast('请输入指标名称','error');return;}
+  DB.kpiConfig.push({
+    id:genId('KPI'),name,type:document.getElementById('kc_type').value,
+    weight:parseFloat(document.getElementById('kc_weight').value)||0,
+    yearTarget:parseFloat(document.getElementById('kc_year_target').value)||0,
+    quarterTarget:parseFloat(document.getElementById('kc_quarter_target').value)||0,
+    monthTarget:parseFloat(document.getElementById('kc_month_target').value)||0,
+    unit:document.getElementById('kc_unit').value||'万元'
+  });
+  addLog('指标监控','新增',`新增指标项：${name}`);
+  closeModal('kpiConfigModal');renderKPIConfig();showToast('指标已添加');
+}
+function deleteKPIItem(id){
+  if(!confirm('确认删除此指标？')) return;
+  DB.kpiConfig=DB.kpiConfig.filter(k=>k.id!==id);
+  renderKPIConfig();showToast('已删除');
+}
+function saveKPIConfig(){ addLog('指标监控','修改','保存指标配置');showToast('指标配置已保存'); }
+function exportKPIReport(){ showToast('正在导出指标报表...'); setTimeout(()=>exportTable('orderTable'),300); }
+
+// ========== 绩效排名 ==========
+function renderPerformance(){
+  const personData=SALESPERSONS.map(name=>{
+    const myOrders=DB.orders.filter(o=>o.sales===name);
+    const revenue=myOrders.reduce((s,o)=>s+o.amount,0);
+    const paid=myOrders.reduce((s,o)=>s+o.paid,0);
+    const target=500;
+    const rr=Math.round(revenue/target*100);
+    const pr=Math.round(paid/Math.max(1,revenue)*100);
+    const nc=DB.customers.filter(c=>c.salesperson===name).length;
+    const util=75+Math.floor(Math.random()*20);
+    const score=Math.round(rr*0.4+pr*0.3+Math.min(100,nc*5)*0.3);
+    return {name,revenue,target,rr,pr,nc,util,score};
+  }).sort((a,b)=>b.score-a.score);
+
+  // 四个排名
+  renderRank('rankRevenue',personData.sort((a,b)=>b.rr-a.rr),'name','rr','%');
+  renderRank('rankPayment',[...personData].sort((a,b)=>b.pr-a.pr),'name','pr','%');
+  renderRank('rankNewCustomer',[...personData].sort((a,b)=>b.nc-a.nc),'name','nc','家');
+  renderRank('rankUtilization',[...personData].sort((a,b)=>b.util-a.util),'name','util','%');
+
+  // 综合排名表
+  const sorted=[...personData].sort((a,b)=>b.score-a.score);
+  document.getElementById('perfTbody').innerHTML=sorted.map((p,i)=>{
+    const grade=p.score>=85?'优秀':p.score>=70?'达标':'待改进';
+    return `<tr>
+      <td><b>${i+1}</b></td>
+      <td>${p.name}</td>
+      <td><b style="font-size:16px;color:${p.score>=85?'var(--success)':p.score>=70?'var(--warning)':'var(--danger)'};">${p.score}</b></td>
+      <td>${p.rr}%</td><td>${p.pr}%</td><td>${p.nc}家</td>
+      <td><span class="tag ${grade==='优秀'?'tag-green':grade==='达标'?'tag-yellow':'tag-red'}">${grade}</span></td>
+      <td>-</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="addPerfNote('${p.name}')">备注</button></td>
+    </tr>`;
+  }).join('');
+}
+function renderRank(containerId,data,nameKey,valKey,unit){
+  document.getElementById(containerId).innerHTML=data.slice(0,5).map((item,i)=>{
+    const cls=i===0?'gold':i===1?'silver':i===2?'bronze':'other';
+    return `<div class="rank-item">
+      <div class="rank-no ${cls}">${i+1}</div>
+      <div style="flex:1;"><div style="font-size:13px;font-weight:600;">${item[nameKey]}</div></div>
+      <div style="font-weight:700;color:var(--primary);">${item[valKey]}${unit}</div>
+    </div>`;
+  }).join('');
+}
+function addPerfNote(name){ showToast('备注功能：可在绩效详情中录入说明'); }
+function exportPerfReport(){ showToast('导出绩效榜单...'); }
+
+// ========== 上下刊管理 ==========
+function renderPublish(){
+  const q=(document.getElementById('searchPublish')||{}).value||'';
+  const statusF=(document.getElementById('filterPublishStatus')||{}).value||'';
+  const tbody=document.getElementById('publishTbody');
+  if(!tbody) return;
+  
+  let list=DB.publishes.filter(p=>{
+    const matchQ=!q||(p.aircraft&&p.aircraft.includes(q))||(p.customerName&&p.customerName.includes(q))
+      ||(p.brand&&p.brand.includes(q))||(p.resourceName&&p.resourceName.includes(q))
+      ||(p.content&&p.content.includes(q));
+    const matchS=!statusF||p.status===statusF;
+    return matchQ&&matchS;
+  });
+  
+  if(list.length===0){
+    tbody.innerHTML='<tr><td colspan="10" style="text-align:center;color:var(--gray-500);padding:30px;">暂无上刊数据</td></tr>';
+    return;
+  }
+  
+  tbody.innerHTML=list.map(p=>{
+    const statusColor=p.status==='投放中'?'success':p.status==='已下刊'?'':p.status==='待审核'?'warning':'';
+    const matColor=p.materialStatus==='已通过'?'success':p.materialStatus==='待审核'?'warning':'danger';
+    const szairTag=p.isSZAirProduct?'<span class="badge badge-" style="background:#7c3aed;color:#fff;font-size:10px;">深航自营</span> ':'';
+    return `<tr>
+      <td><strong>${p.id||''}</strong></td>
+      <td>${szairTag}${p.customerName||p.brand||''}</td>
+      <td>${p.brand||''}<br><small style="color:var(--gray-500);">${p.content||''}</small></td>
+      <td><strong style="font-size:15px;">${p.aircraft||''}</strong></td>
+      <td>${p.startdate||''}</td>
+      <td>${p.enddate||''}</td>
+      <td>${p.period||''}</td>
+      <td><span class="badge badge-${statusColor}">${p.status||''}</span></td>
+      <td><span class="badge badge-${matColor}">${p.materialStatus||''}</span></td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="editPublish('${p.id}')">编辑</button>
+        <button class="btn btn-warning btn-sm" onclick="changePublishStatus('${p.id}')">变更</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function savePublish(){
+  const cid=document.getElementById('pub_customer').value;
+  const c=DB.customers.find(x=>x.id===cid);
+  const rid=document.getElementById('pub_resource').value;
+  const r=DB.resources.find(x=>x.id===rid);
+  const aircraft=document.getElementById('pub_aircraft').value.trim();
+  const start=document.getElementById('pub_startdate').value;
+  const end=document.getElementById('pub_enddate').value;
+  if(!aircraft||!start||!end){showToast('请填写完整上刊信息','error');return;}
+  // 排期冲突检验
+  const conflict=DB.publishes.some(p=>p.aircraft===aircraft&&p.resourceId===rid&&p.status!=='已下刊'&&!(end<p.startdate||start>p.enddate));
+  if(conflict){showToast('排期冲突！该机号该资源已有投放记录，请检查排期','error');return;}
+  DB.publishes.unshift({
+    id:genId('PUB'),customerId:cid,customerName:c?c.name:'',
+    orderId:document.getElementById('pub_order').value,
+    resourceId:rid,resourceName:r?r.name:'',aircraft,startdate:start,enddate:end,
+    flight:document.getElementById('pub_flight').value,
+    materialStatus:document.getElementById('pub_material').value,
+    status:'待审核',note:document.getElementById('pub_note').value,createTime:now()
+  });
+  if(r) r.status='已售';
+  addLog('上下刊','新增',`提交上刊申请：${aircraft} - ${r?r.name:''}`);
+  closeModal('publishModal');renderPublish();showToast('上刊申请已提交');
+}
+function approvePublish(id){
+  const p=DB.publishes.find(x=>x.id===id); if(!p)return;
+  if(p.status==='待审核'){p.status='正式发布';}
+  else if(p.status==='正式发布'){p.status='投放中';}
+  addLog('上下刊','审核',`审核通过：${id}`);
+  renderPublish();showToast('已审核通过');
+}
+function offlinePublish(id){
+  if(!confirm('确认提前下刊？')) return;
+  const p=DB.publishes.find(x=>x.id===id); if(!p)return;
+  p.status='已下刊';p.enddate=today();
+  const r=DB.resources.find(x=>x.id===p.resourceId);
+  if(r) r.status='可用';
+  addLog('上下刊','修改',`提前下刊：${id}`);
+  renderPublish();showToast('已下刊，资源已释放');
+}
+
+// ========== 排期台账 ==========
+function renderSchedule(){
+  const q=(document.getElementById('searchSchedule').value||'').toLowerCase();
+  const month=document.getElementById('filterScheduleMonth').value;
+  const type=document.getElementById('filterScheduleType').value;
+  let data=DB.publishes.filter(p=>
+    (!q||p.aircraft.toLowerCase().includes(q)||p.customerName.toLowerCase().includes(q))||
+    (p.resourceName&&p.resourceName.toLowerCase().includes(q))
+  ).filter(p=>!month||(p.startdate&&p.startdate.slice(0,7)===month))
+   .filter(p=>!type||(p.resourceId&&DB.resources.find(r=>r.id===p.resourceId&&r.type===type)));
+
+  // 资源摘要
+  const total=DB.resources.length;
+  const used=DB.resources.filter(r=>r.status==='已售').length;
+  const avail=total-used;
+  document.getElementById('resourceSummaryBar').innerHTML=`
+    <div style="background:var(--primary-light);padding:8px 14px;border-radius:6px;font-size:13px;"><b>总资源：</b>${total}个</div>
+    <div style="background:#dcfce7;padding:8px 14px;border-radius:6px;font-size:13px;"><b>已用：</b>${used}个</div>
+    <div style="background:#f0fdf4;padding:8px 14px;border-radius:6px;font-size:13px;"><b>空置：</b>${avail}个</div>
+    <div style="background:#fef9c3;padding:8px 14px;border-radius:6px;font-size:13px;"><b>利用率：</b>${Math.round(used/Math.max(1,total)*100)}%</div>
+  `;
+  document.getElementById('scheduleTbody').innerHTML=data.map(p=>`
+    <tr>
+      <td><b>${p.aircraft}</b></td>
+      <td>${p.resourceName}</td>
+      <td>${DB.resources.find(r=>r.id===p.resourceId)?.type||'-'}</td>
+      <td>${p.startdate}</td>
+      <td>${p.enddate}</td>
+      <td>${p.customerName}</td>
+      <td>${p.orderId||'-'}</td>
+      <td><span class="tag ${p.status==='投放中'?'tag-blue':p.status==='已下刊'?'tag-gray':'tag-yellow'}">${p.status}</span></td>
+    </tr>
+  `).join('');
+}
+</script>
+
+<script>
+// ========== 效果评估 ==========
+let effectReachChart,effectROIChart;
+function renderEffect(){
+  const q=(document.getElementById('searchEffect').value||'').toLowerCase();
+  const period=document.getElementById('filterEffectPeriod').value;
+  let data=DB.effects.filter(e=>
+    (!q||e.customerName.toLowerCase().includes(q))&&(!period||e.period===period)
+  );
+  const stats=[
+    {id:'effectStat0',label:'评估总数',value:DB.effects.length+'条'},
+    {id:'effectStat1',label:'平均触达人次',value:Math.round(DB.effects.reduce((s,e)=>s+e.reach,0)/Math.max(1,DB.effects.length))+'万'},
+    {id:'effectStat2',label:'平均ROI',value:fmt(DB.effects.reduce((s,e)=>s+parseFloat(e.roi||0),0)/Math.max(1,DB.effects.length))},
+    {id:'effectStat3',label:'复投意向客户',value:DB.effects.filter(e=>['强烈意向','有意向'].includes(e.reinvest)).length+'家'},
+  ];
+  stats.forEach(s=>{
+    const el=document.getElementById(s.id);
+    if(el) el.innerHTML=`<div class="label">${s.label}</div><div class="value">${s.value}</div>`;
+  });
+  document.getElementById('effectTbody').innerHTML=data.map(e=>`
+    <tr>
+      <td>${e.customerName}</td>
+      <td>${e.adtype}</td>
+      <td>${e.period}</td>
+      <td>${e.reach}万人次</td>
+      <td>${e.exposure}万次</td>
+      <td>${e.completion}%</td>
+      <td><b>${e.roi}</b></td>
+      <td><span class="tag ${e.reinvest==='强烈意向'?'tag-green':e.reinvest==='有意向'?'tag-blue':e.reinvest==='观望'?'tag-yellow':'tag-gray'}">${e.reinvest}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="genEffectReport('${e.id}')">生成报告</button></td>
+    </tr>
+  `).join('');
+
+  // 图表
+  const months=['1月','2月','3月','4月','5月','6月'];
+  if(effectReachChart) effectReachChart.destroy();
+  effectReachChart=new Chart(document.getElementById('chartEffectReach'),{
+    type:'line',
+    data:{labels:months,datasets:[{label:'触达人次(万)',data:[820,950,880,1100,1050,1200],borderColor:'#27ae60',backgroundColor:'rgba(39,174,96,.1)',fill:true,tension:.4}]},
+    options:{responsive:true,plugins:{legend:{display:false}}}
+  });
+  if(effectROIChart) effectROIChart.destroy();
+  effectROIChart=new Chart(document.getElementById('chartEffectROI'),{
+    type:'bar',
+    data:{labels:DB.effects.slice(0,8).map(e=>e.customerName.slice(0,4)),
+          datasets:[{label:'ROI',data:DB.effects.slice(0,8).map(e=>parseFloat(e.roi||0)),backgroundColor:'#1a5fa8'}]},
+    options:{responsive:true,plugins:{legend:{display:false}}}
+  });
+}
+
+function saveEffect(){
+  const cid=document.getElementById('eff_customer').value;
+  const c=DB.customers.find(x=>x.id===cid);
+  DB.effects.push({
+    id:genId('EFF'),customerId:cid,customerName:c?c.name:'',
+    adtype:document.getElementById('eff_adtype').value,
+    period:document.getElementById('eff_period').value,
+    reach:parseFloat(document.getElementById('eff_reach').value)||0,
+    exposure:parseFloat(document.getElementById('eff_exposure').value)||0,
+    completion:parseFloat(document.getElementById('eff_completion').value)||0,
+    roi:document.getElementById('eff_roi').value||0,
+    reinvest:document.getElementById('eff_reinvest').value,
+    createTime:now()
+  });
+  addLog('效果评估','新增',`录入效果数据：${c?c.name:''}`);
+  closeModal('effectModal');renderEffect();showToast('效果数据已保存');
+}
+
+function genEffectReport(effId){
+  openModal('reportGenModal');
+  if(effId){
+    const e=DB.effects.find(x=>x.id===effId);
+    if(e){
+      document.getElementById('rpt_type').value='单客户报告';
+      document.getElementById('rpt_name').value=`${e.customerName}${e.period}广告投放效果报告`;
+    }
+  }
+}
+
+// ========== 效果报告 ==========
+function renderReports(){
+  document.getElementById('reportTbody').innerHTML=DB.reports.map(r=>`
+    <tr>
+      <td><b>${r.name}</b></td>
+      <td><span class="tag tag-blue">${r.type}</span></td>
+      <td>${r.createTime}</td>
+      <td>${r.creator}</td>
+      <td>${r.start} ~ ${r.end}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="previewReport('${r.id}')">预览</button>
+        <button class="btn btn-outline btn-sm" onclick="downloadReport('${r.id}')">📥 Excel</button>
+      </td>
+    </tr>
+  `).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--gray-500);padding:30px;">暂无报告，点击"生成新报告"创建</td></tr>';
+}
+
+function generateReport(){
+  const name=document.getElementById('rpt_name').value.trim()||
+    `广告投放效果报告_${today()}`;
+  const type=document.getElementById('rpt_type').value;
+  const start=document.getElementById('rpt_start').value||'2026-01-01';
+  const end=document.getElementById('rpt_end').value||today();
+  const id=genId('RPT');
+  DB.reports.unshift({id,name,type,start,end,creator:'管理员',createTime:now()});
+  addLog('效果评估','新增',`生成效果报告：${name}`);
+  closeModal('reportGenModal');
+  showToast('报告已生成！');
+  renderReports();
+  setTimeout(()=>previewReport(id),300);
+}
+
+function previewReport(id){
+  const r=DB.reports.find(x=>x.id===id); if(!r)return;
+  document.getElementById('reportPreviewTitle').textContent=r.name;
+  const totalReach=DB.effects.reduce((s,e)=>s+e.reach,0);
+  const totalExposure=DB.effects.reduce((s,e)=>s+e.exposure,0);
+  const avgROI=fmt(DB.effects.reduce((s,e)=>s+parseFloat(e.roi||0),0)/Math.max(1,DB.effects.length));
+  const avgCompletion=Math.round(DB.effects.reduce((s,e)=>s+e.completion,0)/Math.max(1,DB.effects.length));
+  document.getElementById('reportPreviewBody').innerHTML=`
+    <div style="background:linear-gradient(135deg,#1a5fa8,#0d3d6e);color:#fff;padding:20px;border-radius:8px;margin-bottom:20px;">
+      <h2 style="font-size:18px;margin-bottom:4px;">${r.name}</h2>
+      <p style="font-size:12px;opacity:.8;">报告生成时间：${r.createTime} | 数据范围：${r.start} ~ ${r.end}</p>
+    </div>
+    <h3 style="font-size:15px;font-weight:700;margin-bottom:10px;color:var(--primary);">一、核心效果指标</h3>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+      <div style="background:var(--primary-light);padding:12px;border-radius:8px;text-align:center;">
+        <div style="font-size:11px;color:var(--gray-500);">总触达人次</div>
+        <div style="font-size:20px;font-weight:700;color:var(--primary);">${totalReach}万</div>
+      </div>
+      <div style="background:#dcfce7;padding:12px;border-radius:8px;text-align:center;">
+        <div style="font-size:11px;color:var(--gray-500);">总曝光量</div>
+        <div style="font-size:20px;font-weight:700;color:var(--success);">${totalExposure}万</div>
+      </div>
+      <div style="background:#ffedd5;padding:12px;border-radius:8px;text-align:center;">
+        <div style="font-size:11px;color:var(--gray-500);">平均ROI</div>
+        <div style="font-size:20px;font-weight:700;color:var(--accent);">${avgROI}</div>
+      </div>
+      <div style="background:#ede9fe;padding:12px;border-radius:8px;text-align:center;">
+        <div style="font-size:11px;color:var(--gray-500);">平均完成率</div>
+        <div style="font-size:20px;font-weight:700;color:#7c3aed;">${avgCompletion}%</div>
+      </div>
+    </div>
+    <h3 style="font-size:15px;font-weight:700;margin-bottom:10px;color:var(--primary);">二、客户投放详情</h3>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">
+      <thead><tr style="background:var(--gray-50);">${['客户','广告类型','周期','触达(万)','曝光量(万)','完成率','ROI','复投意向'].map(h=>`<th style="padding:8px;border:1px solid var(--gray-200);">${h}</th>`).join('')}</tr></thead>
+      <tbody>${DB.effects.map(e=>`<tr>${[e.customerName,e.adtype,e.period,e.reach,e.exposure,e.completion+'%',e.roi,e.reinvest].map(v=>`<td style="padding:8px;border:1px solid var(--gray-200);">${v}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table>
+    <h3 style="font-size:15px;font-weight:700;margin-bottom:10px;color:var(--primary);">三、优化建议</h3>
+    <div style="background:var(--gray-50);padding:14px;border-radius:8px;font-size:13px;line-height:2;">
+      1. <b>提升机载媒体覆盖率：</b>当前机载媒体投放覆盖率达标，建议持续扩大头顶行李架广告点位投放。<br>
+      2. <b>强化复投客户服务：</b>对有复投意向客户优先安排续签沟通，提升客户续投率。<br>
+      3. <b>优化贵宾室广告效果：</b>结合贵宾旅客画像，提供更精准的广告策略方案。<br>
+      4. <b>时段运营优化：</b>建议针对旺季（节假日）提前锁定优质资源，最大化资源利用率。
+    </div>
+  `;
+  openModal('reportPreviewModal');
+}
+function downloadReport(id){ showToast('正在导出Excel报告...'); }
+function exportReportExcel(){ showToast('正在导出Excel...'); }
+function exportReportPDF(){ 
+  showToast('正在生成PDF报告...'); 
+  setTimeout(()=>{window.print();},300);
+}
+
+// ========== Excel上传 ==========
+function triggerUpload(n){ document.getElementById('fileInput'+n).click(); }
+function dragOver(e,n){ e.preventDefault(); document.getElementById('uploadZone'+n).classList.add('drag-over'); }
+function dragLeave(e,n){ document.getElementById('uploadZone'+n).classList.remove('drag-over'); }
+function dropFile(e,n){ e.preventDefault(); dragLeave(e,n); const f=e.dataTransfer.files[0]; if(f) processUpload(f,n); }
+function handleFileUpload(input,n){ if(input.files[0]) processUpload(input.files[0],n); }
+
+function processUpload(file,n){
+  const resultEl=document.getElementById('uploadResult'+n);
+  resultEl.innerHTML='<div class="alert alert-info">正在解析文件...</div>';
+  const typeNames={1:'广告收入大表',2:'广告上刊机号明细',3:'广告资源使用情况'};
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=new Uint8Array(e.target.result);
+      const wb=XLSX.read(data,{type:'array',cellDates:true});
+      let updated=0,errors=0,errorMsgs=[];
+
+      if(n===1){
+        // 广告收入大表
+        // 真实列名: 999/城市/考核计入/合作商/协议金额（元）/签约时间/制作成本（元）/统计日期/考核计入金额（元）/入账情况/1月入账...12月入账
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        const rawRows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+        if(rawRows.length<2){throw new Error('表格无数据行');}
+
+        // 查找真正的表头行（含"合作商"或"客户"字段）
+        let headerRowIdx=0;
+        for(let i=0;i<Math.min(rawRows.length,10);i++){
+          const r=rawRows[i].map(v=>String(v||'').trim());
+          if(r.some(v=>v==='合作商'||v==='客户'||v==='合作商名称'||v==='客户名称')){
+            headerRowIdx=i;break;
+          }
+        }
+        const headers=rawRows[headerRowIdx].map(v=>String(v||'').trim());
+
+        // 建立列索引映射（忽略括号空格）
+        const ci={};
+        headers.forEach((h,idx)=>{ ci[h.replace(/[\s（）()]/g,'')]=idx; });
+
+        const get=(row,aliases)=>{
+          for(const a of aliases){
+            const k=a.replace(/[\s（）()]/g,'');
+            if(ci[k]!==undefined){
+              const v=row[ci[k]];
+              if(v!==undefined&&v!==null&&String(v).trim()!='') return String(v).trim();
+            }
+          }
+          return '';
+        };
+
+        const MONTHS=['1月入账','2月入账','3月入账','4月入账','5月入账','6月入账',
+                      '7月入账','8月入账','9月入账','10月入账','11月入账','12月入账'];
+
+        for(let i=headerRowIdx+1;i<rawRows.length;i++){
+          const row=rawRows[i];
+          if(!row.some(v=>v!==''&&v!==null&&v!==undefined)) continue;
+          try{
+            const seq=String(row[0]||'').trim();
+            if(!seq||isNaN(parseInt(seq))) continue;
+
+            const city=get(row,['城市','机场代码','airport']);
+            const dept=get(row,['考核计入','部门','责任部门']);
+            const clientName=get(row,['合作商','客户','客户名称','合作商名称']);
+            const contractAmountStr=get(row,['协议金额元','协议金额','合同金额','金额']);
+            const signMonth=get(row,['签约时间','签约月份','签约日期','签约']);
+            const prodCostStr=get(row,['制作成本元','制作成本','制作费']);
+            const billableStr=get(row,['考核计入金额元','考核计入金额','计入金额']);
+            const payStatus=get(row,['入账情况','付款情况','回款情况','付款状态']);
+
+            if(!clientName){
+              errors++;errorMsgs.push('第'+(i+1)+'行：合作商名称为空，已跳过');continue;
+            }
+
+            const contractAmount=parseFloat(contractAmountStr.replace(/,/g,''))||0;
+            const prodCost=parseFloat(prodCostStr.replace(/,/g,''))||0;
+            const billable=billableStr==='/'?contractAmount:(parseFloat(billableStr)||contractAmount);
+
+            let totalPaid=0;
+            const monthlyIncome={};
+            MONTHS.forEach(m=>{
+              const v=get(row,[m]);
+              if(v&&v!=='/'&&v!=='-'){
+                const num=parseFloat(v.replace(/,/g,''));
+                if(!isNaN(num)&&num>0){
+                  monthlyIncome[m.replace('入账','')]=num;
+                  totalPaid+=num;
+                }
+              }
+            });
+
+            let paymentStatus='未回款';
+            if(payStatus.includes('已支付')||payStatus.includes('已付')||payStatus.includes('已入账')) paymentStatus='已回款';
+            else if(payStatus.includes('部分')) paymentStatus='部分回款';
+
+            const signMonthNum=parseInt(signMonth.replace(/[^0-9]/g,''))||1;
+            const signDateFmt='2026-'+String(signMonthNum).padStart(2,'0')+'-01';
+
+            let cust=DB.customers.find(c=>c.name===clientName);
+            if(!cust){
+              cust={id:genId('C'),name:clientName,level:'普通客户',
+                contact:'',phone:'',industry:'广告',city:city||'深圳',
+                dept:dept||'',status:'活跃',createTime:now()};
+              DB.customers.push(cust);
+            }
+
+            const existOrd=DB.orders.find(o=>o.customerName===clientName&&o.signdate===signDateFmt);
+            if(existOrd){
+              existOrd.amount=contractAmount||existOrd.amount;
+              existOrd.paid=totalPaid||existOrd.paid;
+              updated++;
+            } else {
+              const orderId=genId('ORD');
+              DB.orders.push({
+                id:orderId,customerId:cust.id,customerName:clientName,
+                adtype:'机载媒体广告',amount:contractAmount,paid:totalPaid,
+                productionCost:prodCost,billable,dept,city,
+                sales:dept||SALESPERSONS[0],
+                signdate:signDateFmt,startdate:signDateFmt,enddate:'2026-12-31',
+                payStatus:paymentStatus,
+                status:paymentStatus==='已回款'?'已结束':'合同签约',
+                monthlyIncome,note:'Excel导入',createTime:now()
+              });
+              if(!DB.contracts.find(c=>c.customerId===cust.id&&c.signdate===signDateFmt)){
+                DB.contracts.push({
+                  id:'HT'+orderId,orderId,customerId:cust.id,customerName:clientName,
+                  amount:contractAmount,paid:totalPaid,expiry:'2026-12-31',
+                  status:totalPaid>=contractAmount&&contractAmount>0?'已结清':totalPaid>0?'回款中':'未回款',
+                  isBadDebt:false,dept,city,signdate:signDateFmt,createTime:now()
+                });
+              }
+              updated++;
+            }
+          }catch(err){errors++;errorMsgs.push('第'+(i+1)+'行：'+err.message);}
+        }
+        if(typeof renderDashboard==='function') renderDashboard();
+        if(typeof renderOrders==='function') renderOrders();
+
+      } else if(n===2){
+        // 广告上刊机号明细
+        // 真实列名：品牌 / 上刊内容 / 机号 / 投放时间
+        // 含两个Sheet: Sheet1(外部客户) + 深航产品
+        wb.SheetNames.forEach(sheetName=>{
+          const ws=wb.Sheets[sheetName];
+          const rawRows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+          if(rawRows.length<2) return;
+
+          let headerRowIdx=0;
+          for(let i=0;i<Math.min(rawRows.length,5);i++){
+            const r=rawRows[i].map(v=>String(v||'').trim());
+            if(r.includes('机号')||r.includes('品牌')){headerRowIdx=i;break;}
+          }
+          const headers=rawRows[headerRowIdx].map(v=>String(v||'').trim());
+          const ci={};
+          headers.forEach((h,idx)=>{ ci[h.replace(/\s/g,'')]=idx; });
+
+          const get=(row,aliases)=>{
+            for(const a of aliases){
+              const k=a.replace(/\s/g,'');
+              if(ci[k]!==undefined){
+                const v=row[ci[k]];
+                if(v!==undefined&&v!==null&&String(v).trim()!='') return String(v).trim();
+              }
+            }
+            return '';
+          };
+
+          const isSZAir=sheetName==='深航产品'||sheetName.includes('深航');
+
+          for(let i=headerRowIdx+1;i<rawRows.length;i++){
+            const row=rawRows[i];
+            if(!row.some(v=>v!==''&&v!==null)) continue;
+            try{
+              const brand=get(row,['品牌','品牌名称','客户品牌','客户']);
+              const content=get(row,['上刊内容','广告内容','媒体类型','内容']);
+              const aircraftNo=get(row,['机号','飞机机号','航空器号','aircraft']);
+              const period=get(row,['投放时间','投放周期','上刊时间','时间','期限']);
+
+              if(!aircraftNo){
+                errors++;errorMsgs.push('第'+(i+1)+'行('+sheetName+')：机号为空');continue;
+              }
+
+              // 解析投放时间 2026.5-2026.10 或 2026.5-2026.7
+              let startdate=today(),enddate='2026-12-31';
+              if(period){
+                const m1=period.match(/(\d{4})[.\-](\d{1,2})/);
+                const m2=period.match(/[~\-至](?:(\d{4})[.\-])?(\d{1,2})$/);
+                if(m1) startdate=m1[1]+'-'+m1[2].padStart(2,'0')+'-01';
+                if(m2){
+                  const yr=m2[1]||m1&&m1[1]||'2026';
+                  enddate=yr+'-'+m2[2].padStart(2,'0')+'-30';
+                }
+              }
+
+              const existing=DB.publishes.find(p=>p.aircraft===aircraftNo&&p.brand===brand&&p.startdate===startdate);
+              if(existing){existing.enddate=enddate;updated++;}
+              else{
+                let matchOrder=null;
+                if(brand) matchOrder=DB.orders.find(o=>o.customerName&&
+                  (o.customerName.includes(brand.substring(0,3))||brand.includes(o.customerName.substring(0,3))));
+                DB.publishes.push({
+                  id:genId('PUB'),brand,content,
+                  customerId:matchOrder?matchOrder.customerId:'',
+                  customerName:matchOrder?matchOrder.customerName:brand,
+                  orderId:matchOrder?matchOrder.id:'',
+                  resourceId:'',resourceName:content||'机载广告',
+                  aircraft:aircraftNo,startdate,enddate,period,
+                  isSZAirProduct:isSZAir,sheet:sheetName,
+                  flight:'',materialStatus:'已通过',status:'投放中',
+                  note:'Excel导入-'+sheetName,createTime:now()
+                });
+                updated++;
+              }
+            }catch(err){errors++;errorMsgs.push('第'+(i+1)+'行('+sheetName+')：'+err.message);}
+          }
+        });
+        if(typeof renderPublish==='function') renderPublish();
+        if(typeof renderSchedule==='function') renderSchedule();
+
+      } else if(n===3){
+        // 广告资源使用情况
+        // 真实结构：标题行/更新日期行/大表头行/子表头行/数据行...
+        // 列: 广告媒体类型[0] | 空[1] | 窄体机已用[2] | 宽体机已用[3] | 窄体机可用[4] | 宽体机可用[5] | 备注[6]
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        const rawRows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+
+        let updateDate='';
+        for(let i=0;i<Math.min(rawRows.length,5);i++){
+          const joined=rawRows[i].map(v=>String(v||'')).join('');
+          if(joined.includes('更新日期')){
+            updateDate=joined.replace(/更新日期[：:]/,'').trim();break;
+          }
+        }
+
+        const RESOURCE_KEYWORDS=['座椅头巾','小桌板','行李架','机上电视','登机牌','尊鹏阁','机上杂志','机身彩绘','翼尖'];
+        let dataStartIdx=4;
+        for(let i=0;i<rawRows.length;i++){
+          if(RESOURCE_KEYWORDS.some(k=>String(rawRows[i][0]||'').includes(k))){dataStartIdx=i;break;}
+        }
+
+        for(let i=dataStartIdx;i<rawRows.length;i++){
+          const row=rawRows[i];
+          const t=String(row[0]||'').trim();
+          if(!t||t.includes('广告媒体类型')||t.includes('合计')||t.includes('更新')) continue;
+          if(String(row[2]||'').includes('架')||String(row[2]||'').includes('已使用')) continue;
+          try{
+            const usedNarrow=String(row[2]||'').trim();
+            const usedWide=String(row[3]||'').trim();
+            const availNarrow=String(row[4]||'').trim();
+            const availWide=String(row[5]||'').trim();
+            const remark=String(row[6]||'').trim();
+
+            const existing=DB.resources.find(r=>r.name===t||r.name.includes(t.substring(0,3)));
+            if(existing){
+              existing.usedNarrow=usedNarrow;existing.usedWide=usedWide;
+              existing.availNarrow=availNarrow;existing.availWide=availWide;
+              existing.remark=remark||existing.remark;existing.updateDate=updateDate;
+              updated++;
+            } else {
+              DB.resources.push({
+                id:genId('R'),name:t,type:'机载媒体',
+                usedNarrow,usedWide,availNarrow,availWide,
+                listprice:0,agreeprice:0,pkgprice:0,
+                status:usedNarrow&&usedNarrow!=='0'&&usedNarrow!=='/'?'部分使用':'可用',
+                remark,updateDate,desc:'Excel导入',createTime:now()
+              });
+              updated++;
+            }
+          }catch(err){errors++;errorMsgs.push('第'+(i+1)+'行：'+err.message);}
+        }
+        if(typeof renderResources==='function') renderResources();
+      }
+
+      DB.uploadLogs.unshift({
+        id:genId('UPL'),time:now(),filename:file.name,
+        type:typeNames[n],uploader:'管理员',
+        updated,errors,errorMsgs:errorMsgs.slice(0,5),
+        status:errors===0?'成功':updated>0?'部分异常':'失败'
+      });
+      addLog('Excel上传','上传','上传'+typeNames[n]+'：文件"'+file.name+'"，成功处理'+updated+'条，异常'+errors+'条');
+
+      const sc=errors===0?'alert-success':updated>0?'alert-warning':'alert-danger';
+      const st=errors===0?'上传成功':'部分异常';
+      let html='<div class="alert '+sc+'"><strong>'+st+'</strong> 成功处理 <strong>'+updated+'</strong> 条，异常 <strong>'+errors+'</strong> 条';
+      if(errorMsgs.length>0){
+        html+='<ul style="margin:8px 0 0 16px;font-size:12px;">';
+        errorMsgs.forEach(m=>{html+='<li>'+m+'</li>';});
+        html+='</ul>';
+      }
+      html+='</div>';
+      resultEl.innerHTML=html;
+
+    }catch(err){
+      resultEl.innerHTML='<div class="alert alert-danger">解析失败：'+err.message+'</div>';
+      DB.uploadLogs.unshift({id:genId('UPL'),time:now(),filename:file.name,
+        type:typeNames[n]||'未知',uploader:'管理员',updated:0,errors:1,
+        errorMsgs:[err.message],status:'失败'});
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function renderUploadLogs(){
+  document.getElementById('uploadLogTbody').innerHTML=DB.uploadLogs.map(l=>`
+    <tr>
+      <td>${l.time}</td>
+      <td>${l.filename}</td>
+      <td><span class="tag tag-blue">${l.type}</span></td>
+      <td>${l.uploader}</td>
+      <td>${l.updated}</td>
+      <td>${l.errors}</td>
+      <td><span class="tag ${l.status==='成功'?'tag-green':'tag-yellow'}">${l.status}</span></td>
+      <td>${l.errorMsgs&&l.errorMsgs.length?`<span title="${l.errorMsgs.join('\n')}" style="cursor:help;color:var(--danger);">查看</span>`:'无'}</td>
+    </tr>
+  `).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--gray-500);padding:20px;">暂无上传记录</td></tr>';
+}
+
+// ========== 操作日志 ==========
+let logPage=1; const LOG_PAGE=20;
+function renderLogs(){
+  const q=(document.getElementById('searchLog').value||'').toLowerCase();
+  const module=document.getElementById('filterLogModule').value;
+  const action=document.getElementById('filterLogAction').value;
+  const date=document.getElementById('filterLogDate').value;
+  let data=DB.logs.filter(l=>
+    (!q||l.content.toLowerCase().includes(q)||l.user.toLowerCase().includes(q))&&
+    (!module||l.module===module)&&(!action||l.action===action)&&
+    (!date||l.time.includes(date))
+  );
+  const total=data.length;
+  const totalPages=Math.ceil(total/LOG_PAGE);
+  if(logPage>totalPages) logPage=1;
+  const sliced=data.slice((logPage-1)*LOG_PAGE,logPage*LOG_PAGE);
+  document.getElementById('logTbody').innerHTML=sliced.map(l=>`
+    <tr>
+      <td style="font-size:12px;">${l.time}</td>
+      <td>${l.user}</td>
+      <td><span class="role-tag">${l.role}</span></td>
+      <td><span class="tag tag-blue">${l.module}</span></td>
+      <td><span class="tag ${l.action==='删除'?'tag-red':l.action==='新增'?'tag-green':'tag-yellow'}">${l.action}</span></td>
+      <td style="max-width:300px;font-size:12px;">${l.content}</td>
+      <td style="font-size:12px;color:var(--gray-500);">${l.ip}</td>
+    </tr>
+  `).join('');
+  renderPager('logPager',totalPages,logPage,p=>{logPage=p;renderLogs();});
+}
+
+// ========== 权限管理 ==========
+function renderUsers(){
+  document.getElementById('userTbody').innerHTML=DB.users.map(u=>`
+    <tr>
+      <td>${u.username}</td>
+      <td><b>${u.name}</b></td>
+      <td><span class="role-tag">${u.role}</span></td>
+      <td>${u.dept||'-'}</td>
+      <td>${getRolePermDesc(u.role)}</td>
+      <td><span class="tag ${u.status==='启用'?'tag-green':'tag-red'}">${u.status}</span></td>
+      <td style="font-size:12px;color:var(--gray-500);">${u.lastLogin}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="toggleUserStatus('${u.id}')">
+          ${u.status==='启用'?'禁用':'启用'}
+        </button>
+        <button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}')">删除</button>
+      </td>
+    </tr>
+  `).join('');
+}
+function getRolePermDesc(role){
+  return {
+    '管理员':'全部模块读写',
+    '销售管理人员':'订单/客户/指标全读写',
+    '销售专员':'自身订单/客户读写',
+    '运营执行人员':'上下刊读写',
+    '只读查看':'全部只读'
+  }[role]||'-';
+}
+function saveUser(){
+  const username=document.getElementById('usr_username').value.trim();
+  const name=document.getElementById('usr_name').value.trim();
+  if(!username||!name){showToast('请填写用户名和姓名','error');return;}
+  DB.users.push({
+    id:genId('USR'),username,name,role:document.getElementById('usr_role').value,
+    dept:document.getElementById('usr_dept').value,status:document.getElementById('usr_status').value,
+    lastLogin:'-'
+  });
+  SALESPERSONS.push(name);
+  addLog('权限管理','新增',`新增用户：${name}（${username}）`);
+  closeModal('userModal');renderUsers();showToast('用户已添加');
+}
+function toggleUserStatus(id){
+  const u=DB.users.find(x=>x.id===id); if(!u)return;
+  u.status=u.status==='启用'?'禁用':'启用';
+  addLog('权限管理','修改',`${u.status}用户：${u.name}`);
+  renderUsers();showToast(`用户已${u.status}`);
+}
+function deleteUser(id){
+  if(!confirm('确认删除此用户？')) return;
+  const u=DB.users.find(x=>x.id===id); if(!u)return;
+  DB.users=DB.users.filter(x=>x.id!==id);
+  addLog('权限管理','删除',`删除用户：${u.name}`);
+  renderUsers();showToast('已删除');
+}
+
+// ========== 初始化页面渲染 ==========
+window.addEventListener('DOMContentLoaded',()=>{
+  mergeRealData();
+  renderDashboard();
+});
+
+
+// === 真实数据初始化（从Excel导入） ===
+// 数据来源: 2026广告收入大表 + 广告上刊机号明细 + 广告资源使用情况
+// 导入时间: 2026-05-08
+
+const REAL_CUSTOMERS = [{"id": "C001", "name": "京东（春节8架）", "level": "核心客户", "contact": "", "phone": "", "industry": "广告", "city": "SZX", "dept": "北京分公司", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C002", "name": "携程世界之外", "level": "普通客户", "contact": "", "phone": "", "industry": "广告", "city": "SZX", "dept": "/", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C003", "name": "快钱", "level": "核心客户", "contact": "", "phone": "", "industry": "广告", "city": "SZX", "dept": "/", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C004", "name": "酒鬼酒", "level": "核心客户", "contact": "", "phone": "", "industry": "广告", "city": "SZX", "dept": "泉州基地", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C005", "name": "大成基金", "level": "核心客户", "contact": "", "phone": "", "industry": "广告", "city": "SZX", "dept": "/", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C006", "name": "南京欧亚航空客运代理有限公司(同程）", "level": "普通客户", "contact": "", "phone": "", "industry": "广告", "city": "NKG", "dept": "江苏分公司", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C007", "name": "中国银行股份有限公司无锡分行", "level": "普通客户", "contact": "", "phone": "", "industry": "广告", "city": "WUX", "dept": "无锡分公司", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C008", "name": "京东（1架）", "level": "普通客户", "contact": "", "phone": "", "industry": "广告", "city": "SZX", "dept": "北京分公司", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C009", "name": "木林森", "level": "普通客户", "contact": "", "phone": "", "industry": "广告", "city": "SZX", "dept": "泉州基地", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C010", "name": "无锡机场", "level": "普通客户", "contact": "", "phone": "", "industry": "广告", "city": "WUX", "dept": "无锡分公司", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C011", "name": "中航传媒登机牌广告（宋亚轩刘耀文）", "level": "普通客户", "contact": "", "phone": "", "industry": "广告", "city": "SZX", "dept": "", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C012", "name": "新加坡樟宜机场主题活动", "level": "核心客户", "contact": "", "phone": "", "industry": "广告", "city": "SZX", "dept": "", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C013", "name": "恒隆地产", "level": "普通客户", "contact": "", "phone": "", "industry": "广告", "city": "WUX", "dept": "无锡分公司", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C014", "name": "南宁消防", "level": "普通客户", "contact": "", "phone": "", "industry": "广告", "city": "SZX", "dept": "", "status": "活跃", "createTime": "2026-01-01 00:00:00"}, {"id": "C015", "name": "深圳机场航线激励", "level": "核心客户", "contact": "", "phone": "", "industry": "广告", "city": "SZX", "dept": "", "status": "活跃", "createTime": "2026-01-01 00:00:00"}];
+const REAL_ORDERS = [{"id": "ORD2026001", "customerId": "C001", "customerName": "京东（春节8架）", "adtype": "机载媒体广告", "amount": 360000.0, "paid": 360000.0, "productionCost": 43808.0, "billable": 360000.0, "dept": "北京分公司", "city": "SZX", "sales": "北京分公司", "signdate": "2026-01-01", "startdate": "2026-01-01", "enddate": "2026-12-31", "payStatus": "已回款", "status": "已结束", "monthlyIncome": {"3月": 360000.0}, "note": "已支付，北京分公司收款", "createTime": "2026-01-01 09:00:00"}, {"id": "ORD2026002", "customerId": "C002", "customerName": "携程世界之外", "adtype": "机载媒体广告", "amount": 80000.0, "paid": 80000.0, "productionCost": 0, "billable": 80000.0, "dept": "/", "city": "SZX", "sales": "营销部", "signdate": "2026-01-01", "startdate": "2026-01-01", "enddate": "2026-12-31", "payStatus": "已回款", "status": "已结束", "monthlyIncome": {"3月": 80000.0}, "note": "", "createTime": "2026-01-01 09:00:00"}, {"id": "ORD2026003", "customerId": "C003", "customerName": "快钱", "adtype": "机载媒体广告", "amount": 200000.0, "paid": 20000.0, "productionCost": 0, "billable": 200000.0, "dept": "/", "city": "SZX", "sales": "营销部", "signdate": "2026-01-01", "startdate": "2026-01-01", "enddate": "2026-12-31", "payStatus": "部分回款", "status": "合同签约", "monthlyIncome": {"2月": 20000.0}, "note": "", "createTime": "2026-01-01 09:00:00"}, {"id": "ORD2026004", "customerId": "C004", "customerName": "酒鬼酒", "adtype": "机载媒体广告", "amount": 439200.0, "paid": 439200.0, "productionCost": 5476.0, "billable": 439200.0, "dept": "泉州基地", "city": "SZX", "sales": "泉州基地", "signdate": "2026-02-01", "startdate": "2026-02-01", "enddate": "2026-12-31", "payStatus": "已回款", "status": "已结束", "monthlyIncome": {"2月": 439200.0}, "note": "", "createTime": "2026-02-01 09:00:00"}, {"id": "ORD2026005", "customerId": "C005", "customerName": "大成基金", "adtype": "机载媒体广告", "amount": 200000.0, "paid": 0, "productionCost": 16428.0, "billable": 200000.0, "dept": "/", "city": "SZX", "sales": "营销部", "signdate": "2026-03-01", "startdate": "2026-03-01", "enddate": "2026-12-31", "payStatus": "未回款", "status": "合同签约", "monthlyIncome": {}, "note": "", "createTime": "2026-03-01 09:00:00"}, {"id": "ORD2026006", "customerId": "C006", "customerName": "南京欧亚航空客运代理有限公司(同程）", "adtype": "机载媒体广告", "amount": 95000.0, "paid": 95000.0, "productionCost": 0, "billable": 95000.0, "dept": "江苏分公司", "city": "NKG", "sales": "江苏分公司", "signdate": "2026-03-01", "startdate": "2026-03-01", "enddate": "2026-12-31", "payStatus": "未回款", "status": "合同签约", "monthlyIncome": {"3月": 95000.0}, "note": "", "createTime": "2026-03-01 09:00:00"}, {"id": "ORD2026007", "customerId": "C007", "customerName": "中国银行股份有限公司无锡分行", "adtype": "机载媒体广告", "amount": 10000.0, "paid": 10000.0, "productionCost": 0, "billable": 10000.0, "dept": "无锡分公司", "city": "WUX", "sales": "无锡分公司", "signdate": "2026-03-01", "startdate": "2026-03-01", "enddate": "2026-12-31", "payStatus": "未回款", "status": "合同签约", "monthlyIncome": {"3月": 10000.0}, "note": "", "createTime": "2026-03-01 09:00:00"}, {"id": "ORD2026008", "customerId": "C008", "customerName": "京东（1架）", "adtype": "机载媒体广告", "amount": 45000.0, "paid": 45000.0, "productionCost": 5476.0, "billable": 45000.0, "dept": "北京分公司", "city": "SZX", "sales": "北京分公司", "signdate": "2026-03-01", "startdate": "2026-03-01", "enddate": "2026-12-31", "payStatus": "已回款", "status": "已结束", "monthlyIncome": {"4月": 45000.0}, "note": "已支付，北京分公司收款", "createTime": "2026-03-01 09:00:00"}, {"id": "ORD2026009", "customerId": "C009", "customerName": "木林森", "adtype": "机载媒体广告", "amount": 150000.0, "paid": 150000.0, "productionCost": 600.0, "billable": 150000.0, "dept": "泉州基地", "city": "SZX", "sales": "泉州基地", "signdate": "2026-04-01", "startdate": "2026-04-01", "enddate": "2026-12-31", "payStatus": "未回款", "status": "合同签约", "monthlyIncome": {"4月": 150000.0}, "note": "", "createTime": "2026-04-01 09:00:00"}, {"id": "ORD2026010", "customerId": "C010", "customerName": "无锡机场", "adtype": "机载媒体广告", "amount": 9200.0, "paid": 9200.0, "productionCost": 0, "billable": 9200.0, "dept": "无锡分公司", "city": "WUX", "sales": "无锡分公司", "signdate": "2026-04-01", "startdate": "2026-04-01", "enddate": "2026-12-31", "payStatus": "未回款", "status": "合同签约", "monthlyIncome": {"5月": 9200.0}, "note": "", "createTime": "2026-04-01 09:00:00"}, {"id": "ORD2026011", "customerId": "C011", "customerName": "中航传媒登机牌广告（宋亚轩刘耀文）", "adtype": "机载媒体广告", "amount": 25000.0, "paid": 0, "productionCost": 0, "billable": 25000.0, "dept": "", "city": "SZX", "sales": "", "signdate": "2026-04-01", "startdate": "2026-04-01", "enddate": "2026-12-31", "payStatus": "未回款", "status": "合同签约", "monthlyIncome": {}, "note": "", "createTime": "2026-04-01 09:00:00"}, {"id": "ORD2026012", "customerId": "C012", "customerName": "新加坡樟宜机场主题活动", "adtype": "机载媒体广告", "amount": 402760.0, "paid": 0, "productionCost": 5476.0, "billable": 402760.0, "dept": "", "city": "SZX", "sales": "", "signdate": "2026-04-01", "startdate": "2026-04-01", "enddate": "2026-12-31", "payStatus": "未回款", "status": "合同签约", "monthlyIncome": {}, "note": "", "createTime": "2026-04-01 09:00:00"}, {"id": "ORD2026013", "customerId": "C013", "customerName": "恒隆地产", "adtype": "机载媒体广告", "amount": 3500.0, "paid": 3500.0, "productionCost": 0, "billable": 3500.0, "dept": "无锡分公司", "city": "WUX", "sales": "无锡分公司", "signdate": "2026-04-01", "startdate": "2026-04-01", "enddate": "2026-12-31", "payStatus": "已回款", "status": "已结束", "monthlyIncome": {"4月": 3500.0}, "note": "", "createTime": "2026-04-01 09:00:00"}, {"id": "ORD2026014", "customerId": "C014", "customerName": "南宁消防", "adtype": "机载媒体广告", "amount": 3000.0, "paid": 3000.0, "productionCost": 0, "billable": 3000.0, "dept": "", "city": "SZX", "sales": "", "signdate": "2026-05-01", "startdate": "2026-05-01", "enddate": "2026-12-31", "payStatus": "已回款", "status": "已结束", "monthlyIncome": {"5月": 3000.0}, "note": "", "createTime": "2026-05-01 09:00:00"}, {"id": "ORD2026015", "customerId": "C015", "customerName": "深圳机场航线激励", "adtype": "机载媒体广告", "amount": 3000000.0, "paid": 0, "productionCost": 0, "billable": 3000000.0, "dept": "", "city": "SZX", "sales": "", "signdate": "2026-05-01", "startdate": "2026-05-01", "enddate": "2026-12-31", "payStatus": "未回款", "status": "合同签约", "monthlyIncome": {}, "note": "", "createTime": "2026-05-01 09:00:00"}];
+const REAL_CONTRACTS = [{"id": "HTORD2026001", "orderId": "ORD2026001", "customerId": "C001", "customerName": "京东（春节8架）", "amount": 360000.0, "paid": 360000.0, "expiry": "2026-12-31", "status": "已结清", "isBadDebt": false, "dept": "北京分公司", "city": "SZX", "signdate": "2026-01-01", "createTime": "2026-01-01 09:00:00"}, {"id": "HTORD2026002", "orderId": "ORD2026002", "customerId": "C002", "customerName": "携程世界之外", "amount": 80000.0, "paid": 80000.0, "expiry": "2026-12-31", "status": "已结清", "isBadDebt": false, "dept": "/", "city": "SZX", "signdate": "2026-01-01", "createTime": "2026-01-01 09:00:00"}, {"id": "HTORD2026003", "orderId": "ORD2026003", "customerId": "C003", "customerName": "快钱", "amount": 200000.0, "paid": 20000.0, "expiry": "2026-12-31", "status": "回款中", "isBadDebt": false, "dept": "/", "city": "SZX", "signdate": "2026-01-01", "createTime": "2026-01-01 09:00:00"}, {"id": "HTORD2026004", "orderId": "ORD2026004", "customerId": "C004", "customerName": "酒鬼酒", "amount": 439200.0, "paid": 439200.0, "expiry": "2026-12-31", "status": "已结清", "isBadDebt": false, "dept": "泉州基地", "city": "SZX", "signdate": "2026-02-01", "createTime": "2026-02-01 09:00:00"}, {"id": "HTORD2026005", "orderId": "ORD2026005", "customerId": "C005", "customerName": "大成基金", "amount": 200000.0, "paid": 0, "expiry": "2026-12-31", "status": "未回款", "isBadDebt": false, "dept": "/", "city": "SZX", "signdate": "2026-03-01", "createTime": "2026-03-01 09:00:00"}, {"id": "HTORD2026006", "orderId": "ORD2026006", "customerId": "C006", "customerName": "南京欧亚航空客运代理有限公司(同程）", "amount": 95000.0, "paid": 95000.0, "expiry": "2026-12-31", "status": "已结清", "isBadDebt": false, "dept": "江苏分公司", "city": "NKG", "signdate": "2026-03-01", "createTime": "2026-03-01 09:00:00"}, {"id": "HTORD2026007", "orderId": "ORD2026007", "customerId": "C007", "customerName": "中国银行股份有限公司无锡分行", "amount": 10000.0, "paid": 10000.0, "expiry": "2026-12-31", "status": "已结清", "isBadDebt": false, "dept": "无锡分公司", "city": "WUX", "signdate": "2026-03-01", "createTime": "2026-03-01 09:00:00"}, {"id": "HTORD2026008", "orderId": "ORD2026008", "customerId": "C008", "customerName": "京东（1架）", "amount": 45000.0, "paid": 45000.0, "expiry": "2026-12-31", "status": "已结清", "isBadDebt": false, "dept": "北京分公司", "city": "SZX", "signdate": "2026-03-01", "createTime": "2026-03-01 09:00:00"}, {"id": "HTORD2026009", "orderId": "ORD2026009", "customerId": "C009", "customerName": "木林森", "amount": 150000.0, "paid": 150000.0, "expiry": "2026-12-31", "status": "已结清", "isBadDebt": false, "dept": "泉州基地", "city": "SZX", "signdate": "2026-04-01", "createTime": "2026-04-01 09:00:00"}, {"id": "HTORD2026010", "orderId": "ORD2026010", "customerId": "C010", "customerName": "无锡机场", "amount": 9200.0, "paid": 9200.0, "expiry": "2026-12-31", "status": "已结清", "isBadDebt": false, "dept": "无锡分公司", "city": "WUX", "signdate": "2026-04-01", "createTime": "2026-04-01 09:00:00"}, {"id": "HTORD2026011", "orderId": "ORD2026011", "customerId": "C011", "customerName": "中航传媒登机牌广告（宋亚轩刘耀文）", "amount": 25000.0, "paid": 0, "expiry": "2026-12-31", "status": "未回款", "isBadDebt": false, "dept": "", "city": "SZX", "signdate": "2026-04-01", "createTime": "2026-04-01 09:00:00"}, {"id": "HTORD2026012", "orderId": "ORD2026012", "customerId": "C012", "customerName": "新加坡樟宜机场主题活动", "amount": 402760.0, "paid": 0, "expiry": "2026-12-31", "status": "未回款", "isBadDebt": false, "dept": "", "city": "SZX", "signdate": "2026-04-01", "createTime": "2026-04-01 09:00:00"}, {"id": "HTORD2026013", "orderId": "ORD2026013", "customerId": "C013", "customerName": "恒隆地产", "amount": 3500.0, "paid": 3500.0, "expiry": "2026-12-31", "status": "已结清", "isBadDebt": false, "dept": "无锡分公司", "city": "WUX", "signdate": "2026-04-01", "createTime": "2026-04-01 09:00:00"}, {"id": "HTORD2026014", "orderId": "ORD2026014", "customerId": "C014", "customerName": "南宁消防", "amount": 3000.0, "paid": 3000.0, "expiry": "2026-12-31", "status": "已结清", "isBadDebt": false, "dept": "", "city": "SZX", "signdate": "2026-05-01", "createTime": "2026-05-01 09:00:00"}, {"id": "HTORD2026015", "orderId": "ORD2026015", "customerId": "C015", "customerName": "深圳机场航线激励", "amount": 3000000.0, "paid": 0, "expiry": "2026-12-31", "status": "未回款", "isBadDebt": false, "dept": "", "city": "SZX", "signdate": "2026-05-01", "createTime": "2026-05-01 09:00:00"}];
+const REAL_PUBLISHES = [{"id": "PUB2026001", "brand": "深科特", "content": "头巾", "customerId": "", "customerName": "深科特", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "5616", "startdate": "2026-05-01", "enddate": "2026-10-30", "period": "2026.5-2026.10", "isSZAirProduct": false, "sheet": "Sheet1", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-Sheet1", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026002", "brand": "深科特", "content": "头巾", "customerId": "", "customerName": "深科特", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "5619", "startdate": "2026-05-01", "enddate": "2026-10-30", "period": "2026.5-2026.10", "isSZAirProduct": false, "sheet": "Sheet1", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-Sheet1", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026003", "brand": "深科特", "content": "头巾", "customerId": "", "customerName": "深科特", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "5737", "startdate": "2026-05-01", "enddate": "2026-10-30", "period": "2026.5-2026.10", "isSZAirProduct": false, "sheet": "Sheet1", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-Sheet1", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026004", "brand": "深科特", "content": "头巾", "customerId": "", "customerName": "深科特", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "6806", "startdate": "2026-05-01", "enddate": "2026-10-30", "period": "2026.5-2026.10", "isSZAirProduct": false, "sheet": "Sheet1", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-Sheet1", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026005", "brand": "深科特", "content": "头巾", "customerId": "", "customerName": "深科特", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "5778", "startdate": "2026-05-01", "enddate": "2026-10-30", "period": "2026.5-2026.10", "isSZAirProduct": false, "sheet": "Sheet1", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-Sheet1", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026006", "brand": "深科特", "content": "头巾", "customerId": "", "customerName": "深科特", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "1601", "startdate": "2026-05-01", "enddate": "2026-10-30", "period": "2026.5-2026.10", "isSZAirProduct": false, "sheet": "Sheet1", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-Sheet1", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026007", "brand": "深科特", "content": "头巾", "customerId": "", "customerName": "深科特", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "1972", "startdate": "2026-05-01", "enddate": "2026-10-30", "period": "2026.5-2026.10", "isSZAirProduct": false, "sheet": "Sheet1", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-Sheet1", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026008", "brand": "深科特", "content": "头巾", "customerId": "", "customerName": "深科特", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "30CV", "startdate": "2026-05-01", "enddate": "2026-10-30", "period": "2026.5-2026.10", "isSZAirProduct": false, "sheet": "Sheet1", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-Sheet1", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026009", "brand": "深科特", "content": "头巾", "customerId": "", "customerName": "深科特", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "6567", "startdate": "2026-05-01", "enddate": "2026-10-30", "period": "2026.5-2026.10", "isSZAirProduct": false, "sheet": "Sheet1", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-Sheet1", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026010", "brand": "深科特", "content": "头巾", "customerId": "", "customerName": "深科特", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "5612", "startdate": "2026-05-01", "enddate": "2026-10-30", "period": "2026.5-2026.10", "isSZAirProduct": false, "sheet": "Sheet1", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-Sheet1", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026011", "brand": "深科特", "content": "头巾", "customerId": "", "customerName": "深科特", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "5613", "startdate": "2026-05-01", "enddate": "2026-10-30", "period": "2026.5-2026.10", "isSZAirProduct": false, "sheet": "Sheet1", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-Sheet1", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026012", "brand": "酒鬼酒", "content": "三件套", "customerId": "C004", "customerName": "酒鬼酒", "orderId": "ORD2026004", "resourceId": "", "resourceName": "三件套", "aircraft": "6857", "startdate": "2026-04-01", "enddate": "2027-03-30", "period": "2026.4-2027.3", "isSZAirProduct": false, "sheet": "Sheet1", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-Sheet1", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026013", "brand": "深航主播", "content": "头巾", "customerId": "", "customerName": "深航主播", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "32N9", "startdate": "2026-05-01", "enddate": "2026-07-30", "period": "2026.5-2026.7", "isSZAirProduct": true, "sheet": "深航产品", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-深航产品", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026014", "brand": "深航主播", "content": "头巾", "customerId": "", "customerName": "深航主播", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "30CU", "startdate": "2026-05-01", "enddate": "2026-07-30", "period": "2026.5-2026.7", "isSZAirProduct": true, "sheet": "深航产品", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-深航产品", "createTime": "2026-05-01 09:00:00"}, {"id": "PUB2026015", "brand": "深航主播", "content": "头巾", "customerId": "", "customerName": "深航主播", "orderId": "", "resourceId": "", "resourceName": "头巾", "aircraft": "206Y", "startdate": "2026-05-01", "enddate": "2026-07-30", "period": "2026.5-2026.7", "isSZAirProduct": true, "sheet": "深航产品", "flight": "", "materialStatus": "已通过", "status": "投放中", "note": "Excel导入-深航产品", "createTime": "2026-05-01 09:00:00"}];
+const REAL_RESOURCES = [{"id": "R001", "name": "座椅头巾", "type": "机载媒体", "usedNarrow": "16", "usedWide": "/", "availNarrow": "161", "availWide": "6", "listprice": 0, "agreeprice": 0, "pkgprice": 0, "status": "部分使用", "remark": "/", "updateDate": "2026.5.8", "desc": "2026年5月资源使用监控", "createTime": "2026-05-08 09:00:00"}, {"id": "R002", "name": "小桌板", "type": "机载媒体", "usedNarrow": "1", "usedWide": "/", "availNarrow": "176", "availWide": "6", "listprice": 0, "agreeprice": 0, "pkgprice": 0, "status": "部分使用", "remark": "", "updateDate": "2026.5.8", "desc": "2026年5月资源使用监控", "createTime": "2026-05-08 09:00:00"}, {"id": "R003", "name": "行李架", "type": "机载媒体", "usedNarrow": "1", "usedWide": "/", "availNarrow": "176", "availWide": "6", "listprice": 0, "agreeprice": 0, "pkgprice": 0, "status": "部分使用", "remark": "", "updateDate": "2026.5.8", "desc": "2026年5月资源使用监控", "createTime": "2026-05-08 09:00:00"}, {"id": "R004", "name": "机上电视", "type": "机载媒体", "usedNarrow": "1", "usedWide": "", "availNarrow": "均可按需使用", "availWide": "", "listprice": 0, "agreeprice": 0, "pkgprice": 0, "status": "部分使用", "remark": "/", "updateDate": "2026.5.8", "desc": "2026年5月资源使用监控", "createTime": "2026-05-08 09:00:00"}, {"id": "R005", "name": "登机牌", "type": "机载媒体", "usedNarrow": "10万张", "usedWide": "", "availNarrow": "15万张", "availWide": "", "listprice": 0, "agreeprice": 0, "pkgprice": 0, "status": "部分使用", "remark": "/", "updateDate": "2026.5.8", "desc": "2026年5月资源使用监控", "createTime": "2026-05-08 09:00:00"}, {"id": "R006", "name": "尊鹏阁电子屏", "type": "机载媒体", "usedNarrow": "2", "usedWide": "", "availNarrow": "均可按需使用", "availWide": "", "listprice": 0, "agreeprice": 0, "pkgprice": 0, "status": "部分使用", "remark": "15s一个广告，2min内循环一次", "updateDate": "2026.5.8", "desc": "2026年5月资源使用监控", "createTime": "2026-05-08 09:00:00"}, {"id": "R007", "name": "机身彩绘", "type": "机载媒体", "usedNarrow": "1", "usedWide": "", "availNarrow": "177", "availWide": "", "listprice": 0, "agreeprice": 0, "pkgprice": 0, "status": "部分使用", "remark": "不含A350全身彩绘飞机数量", "updateDate": "2026.5.8", "desc": "2026年5月资源使用监控", "createTime": "2026-05-08 09:00:00"}];
+
+// 合并到 DB（仅在DB为空或仅有示例数据时执行）
+function mergeRealData(){
+  // 如果DB已有真实数据（>0条自定义数据），跳过
+  if(DB.customers.filter(c=>c.id.startsWith('C0')).length>0) return;
+  
+  // 清空示例数据，注入真实数据
+  DB.customers=REAL_CUSTOMERS;
+  DB.orders=REAL_ORDERS;
+  DB.contracts=REAL_CONTRACTS;
+  DB.publishes=REAL_PUBLISHES;
+  DB.resources=REAL_RESOURCES;
+  
+  console.log('[数据初始化] 已注入真实Excel数据');
+  console.log('  客户:', DB.customers.length);
+  console.log('  订单:', DB.orders.length);
+  console.log('  合同:', DB.contracts.length);
+  console.log('  上刊:', DB.publishes.length);
+  console.log('  资源:', DB.resources.length);
+}
+
+
+
+
+</script>
+</body>
+</html>
